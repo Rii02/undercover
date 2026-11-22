@@ -5,29 +5,71 @@ import { MapScene } from './scenes/MapScene';
 import { InteriorScene } from './scenes/InteriorScene';
 import { HackingScene } from './scenes/HackingScene';
 import { GameState } from './state/GameState';
+import { SaveGame } from './state/SaveGame';
 import { mountFullscreenButton } from './ui/FullscreenButton';
 import { mountThemeToggle } from './ui/ThemeToggle';
+import { showLoginScreen } from './ui/LoginScreen';
+import { showTeacherDashboard } from './ui/TeacherDashboard';
+import { auth, scoreRepo } from './auth/services';
+import { attachProgressSync } from './auth/progress';
+import type { UserProfile } from './auth/types';
 
-const game = new Phaser.Game({
-  type: Phaser.AUTO,
-  width: 360,
-  height: 300,
-  parent: 'mapCanvasSlot',
-  backgroundColor: '#0a0e1a',
-  pixelArt: true,
-  // Ukuran game di-resize manual per Scene (this.scale.resize) dan canvas dipindah
-  // antar panel (map/interior), jadi scale mode dibiarkan NONE — CSS (max-width:100%)
-  // yang menangani responsivitasnya, sama seperti canvas asli.
-  scale: { mode: Phaser.Scale.NONE },
-  scene: [BootScene, MenuScene, MapScene, InteriorScene, HackingScene]
-});
+/** Keluar akun: hapus sesi lalu muat ulang halaman (membersihkan seluruh state game di memori). */
+async function logout(): Promise<void> {
+  await auth.logout();
+  location.reload();
+}
 
-// State global dipasang di registry supaya semua Scene bisa mengaksesnya
-// tanpa saling import (registry.get('state') di masing-masing Scene).
-game.registry.set('state', new GameState());
+/** Bilah akun di kartu menu: nama akun + tombol Keluar. */
+function mountAccountBar(user: UserProfile): void {
+  const bar = document.getElementById('accountBar');
+  const label = document.getElementById('accountLabel');
+  const btn = document.getElementById('logoutBtn');
+  if (!bar || !label || !btn) return;
+  label.textContent = `👤 ${user.nama}${user.kelas ? ` · ${user.kelas}` : ''}`;
+  btn.addEventListener('click', () => { void logout(); });
+  bar.hidden = false;
+}
 
-// Tombol layar penuh (pojok kanan atas, tersedia di menu, Story, dan Simulasi).
-mountFullscreenButton();
+/** Murid: game dimulai hanya setelah login, dengan simpanan milik akun itu dan progres yang otomatis masuk ke rekap guru. */
+function startGame(user: UserProfile): void {
+  SaveGame.useUser(user.id);
 
-// Tombol mode terang/gelap (di atas tombol layar penuh; pilihan tersimpan di localStorage).
-mountThemeToggle();
+  const game = new Phaser.Game({
+    type: Phaser.AUTO,
+    width: 360,
+    height: 300,
+    parent: 'mapCanvasSlot',
+    backgroundColor: '#0a0e1a',
+    pixelArt: true,
+    // Ukuran game di-resize manual per Scene (this.scale.resize) dan canvas dipindah
+    // antar panel (map/interior), jadi scale mode dibiarkan NONE — CSS (max-width:100%)
+    // yang menangani responsivitasnya, sama seperti canvas asli.
+    scale: { mode: Phaser.Scale.NONE },
+    scene: [BootScene, MenuScene, MapScene, InteriorScene, HackingScene]
+  });
+
+  // State global dipasang di registry supaya semua Scene bisa mengaksesnya
+  // tanpa saling import (registry.get('state') di masing-masing Scene).
+  const state = new GameState();
+  attachProgressSync(state, user, scoreRepo);
+  game.registry.set('state', state);
+  game.registry.set('user', user);
+  mountAccountBar(user);
+}
+
+async function bootstrap(): Promise<void> {
+  // Tombol layar penuh dan tema tersedia di semua layar, termasuk layar login.
+  mountFullscreenButton();
+  mountThemeToggle();
+
+  const user = (await auth.currentUser()) ?? (await showLoginScreen(auth));
+  if (user.role === 'guru') {
+    // Guru: hanya rekap skor, game (Phaser) tidak dimuat sama sekali.
+    showTeacherDashboard({ user, auth, scores: scoreRepo, onLogout: () => { void logout(); } });
+  } else {
+    startGame(user);
+  }
+}
+
+void bootstrap();

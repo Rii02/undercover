@@ -23,7 +23,9 @@ const CSS = `
 #${BTN_ID}.stacked{bottom:calc(12px + 44px + 8px + env(safe-area-inset-bottom,0px))}
 #${BTN_ID}:hover,#${BTN_ID}:focus-visible{background:var(--accent);outline:none}
 /* Jendela file manager (bukti) menutup layar & punya tombol di pojok bawah: sembunyikan tombol tema selama terbuka. */
-body:has(#fmOverlay.show) #${BTN_ID}{display:none}`;
+body:has(#fmOverlay.show) #${BTN_ID}{display:none}
+/* Dasbor guru punya tombol tema sendiri di header (tombol melayang akan menutupi baris tabel paling bawah). */
+body:has(#teacherOverlay) #${BTN_ID}{display:none}`;
 
 const root = document.documentElement;
 const media = window.matchMedia('(prefers-color-scheme: light)');
@@ -47,6 +49,14 @@ function applyTheme(theme: Theme): void {
   const meta = document.querySelector('meta[name="theme-color"]');
   const bg = getComputedStyle(root).getPropertyValue('--bg').trim();
   if (meta && bg) meta.setAttribute('content', bg);
+}
+
+/** Ganti tema (terang <-> gelap) dan simpan pilihannya. Dipakai tombol melayang dan tombol di header dasbor guru. */
+export function toggleTheme(): Theme {
+  const next: Theme = currentTheme() === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+  try { localStorage.setItem(THEME_KEY, next); } catch { /* penyimpanan diblokir: tema tetap berganti utk sesi ini */ }
+  return next;
 }
 
 /** Pasang tombol ganti tema (panggil sekali, setelah mountFullscreenButton supaya posisinya bisa menyesuaikan). */
@@ -74,12 +84,10 @@ export function mountThemeToggle(): void {
   };
 
   b.onclick = () => {
-    const next: Theme = currentTheme() === 'dark' ? 'light' : 'dark';
-    applyTheme(next);
-    try { localStorage.setItem(THEME_KEY, next); } catch { /* penyimpanan diblokir: tema tetap berganti utk sesi ini */ }
-    refresh();
+    toggleTheme();
     b.blur();   // supaya Spasi/Enter di game tidak menekan tombol ini lagi
   };
+  window.addEventListener('themechange', refresh);   // tema bisa diganti dari tempat lain (header dasbor guru)
 
   // Belum pernah memilih sendiri -> ikuti perubahan tema sistem.
   media.addEventListener('change', e => {

@@ -55,6 +55,10 @@ export class GameState {
   storyInProgress = false;
   /** Nama panggilan karakter pemain di mode Story (diisi di menu saat memulai Story baru). */
   playerName = '';
+  /** true = Story sudah tamat (sampai Mission Complete chapter terakhir). Dipakai rekap skor guru. */
+  storyCompleted = false;
+  /** Dipanggil setiap kali progres benar-benar disimpan (dipasang setelah login untuk menyalin progres ke rekap skor). */
+  onSave?: (state: GameState) => void;
   /** Jumlah kesalahan EKSEKUSI_BOBOL() per chapter. Skor total diturunkan dari sini (satu skor untuk seluruh chapter). */
   chapterErrors: number[] = emptyErrors();
 
@@ -76,8 +80,9 @@ export class GameState {
       v: 1, mode: this.mode, chapterIndex: this.chapterIndex, slotIdx: this.slotIdx,
       observationLog: { ...this.observationLog }, caseSolved: this._caseSolved, briefingSeen: this._briefingSeen,
       storyInProgress: this.storyInProgress, playerName: this.playerName,
-      chapterErrors: [...this.chapterErrors], score: this.score
+      chapterErrors: [...this.chapterErrors], score: this.score, storyCompleted: this.storyCompleted
     });
+    this.onSave?.(this);
   }
 
   /** Pulihkan progres dari simpanan (dipanggil BootScene). Data diperiksa dulu supaya simpanan rusak tidak merusak game. */
@@ -85,6 +90,7 @@ export class GameState {
     this.quiet = true;
     this.mode = d.mode;
     this.storyInProgress = d.storyInProgress ?? d.mode === 'story';
+    this.storyCompleted = !!d.storyCompleted;
     this.playerName = typeof d.playerName === 'string' ? sanitizePlayerName(d.playerName) : '';
     // Simpanan lama (tanpa skor) / data rusak -> mulai dari 0 kesalahan. Skor selalu dihitung ulang dari jumlah kesalahan.
     const errs = emptyErrors();
@@ -131,6 +137,7 @@ export class GameState {
   /** Kembalikan skor ke 100 (dipanggil saat Story baru dimulai). */
   resetScore(): void {
     this.chapterErrors = emptyErrors();
+    this.storyCompleted = false;   // Story baru dimulai
     this.save();
   }
 

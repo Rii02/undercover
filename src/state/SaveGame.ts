@@ -23,14 +23,21 @@ export interface SaveData {
   chapterErrors?: number[];
   /** Skor total saat disimpan (hanya catatan; saat dimuat skor dihitung ulang dari chapterErrors). */
   score?: number;
+  /** Story sudah tamat (sampai Mission Complete). Dipakai rekap guru; opsional utk kompatibilitas simpanan lama. */
+  storyCompleted?: boolean;
 }
 
-const KEY = 'detektifBakso.save.v1';
+const BASE_KEY = 'detektifBakso.save.v1';
+/** Simpanan dipisah per akun (komputer sekolah dipakai bergantian). Tanpa akun (mis. uji/harness) dipakai kunci dasar. */
+let userId: string | null = null;
+const key = (): string => (userId ? `${BASE_KEY}:${userId}` : BASE_KEY);
 
 export const SaveGame = {
+  /** Pilih akun pemilik simpanan; panggil setelah login, sebelum game dimulai. */
+  useUser(id: string | null): void { userId = id; },
   read(): SaveData | null {
     try {
-      const raw = localStorage.getItem(KEY);
+      const raw = localStorage.getItem(key());
       if (!raw) return null;
       const d = JSON.parse(raw);
       if (!d || d.v !== 1 || !['menu', 'story', 'sim'].includes(d.mode)) return null;
@@ -41,9 +48,9 @@ export const SaveGame = {
     }
   },
   write(d: SaveData): void {
-    try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* abaikan: mis. mode privat */ }
+    try { localStorage.setItem(key(), JSON.stringify(d)); } catch { /* abaikan: mis. mode privat */ }
   },
   clear(): void {
-    try { localStorage.removeItem(KEY); } catch { /* abaikan */ }
+    try { localStorage.removeItem(key()); } catch { /* abaikan */ }
   }
 };

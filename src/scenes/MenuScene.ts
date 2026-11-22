@@ -69,7 +69,9 @@ export class MenuScene extends Phaser.Scene {
       storyBtn.focus();
     };
     const openNaming = () => {
-      nameInput.value = state.playerName;   // isi ulang nama sebelumnya (kalau ada) supaya mudah dipakai lagi
+      // Nama sebelumnya (kalau ada); kalau belum pernah mengisi, usulkan nama depan akun (boleh diganti).
+      const account = this.registry.get('user') as { nama?: string } | undefined;
+      nameInput.value = state.playerName || sanitizePlayerName((account?.nama ?? '').split(' ')[0]);
       nameHint.textContent = '';
       card.classList.add('naming');
       nameInput.focus();

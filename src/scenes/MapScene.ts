@@ -19,6 +19,10 @@ const TILESETS = [
 const LAYER_GROUND = 'Tile Layer 1';
 const LAYER_INFRA = 'Infrastruktur';   // bangunan & pohon -> juga dipakai sbg tembok (collision)
 const LAYER_EXTRA = 'Tambahan';        // hiasan + overlay suasana -> digambar DI ATAS karakter
+/** Bar kecurigaan di dunia peta: tampil bila pemain lebih dekat dari ini (jarak ke tepi rumah target, satuan dunia). Kecurigaan baru
+ *  mulai naik di jarak < 50 (nearHouse), jadi bar sudah muncul sedikit lebih awal sebagai tanda "kamu mendekati rumah". */
+const SUS_BAR_SHOW_RADIUS = 80;
+const SUS_BAR_H = 7;
 const OBJECT_LAYER = 'Objek';          // (opsional) layer objek Tiled; kalau ada, menimpa titik dari Chapters.ts
 
 let WORLD_W = 1280, WORLD_H = 960;     // diisi ulang dari ukuran peta di buildMap()
@@ -99,6 +103,14 @@ export class MapScene extends Phaser.Scene {
   private owner!: Person & { visible: boolean };
   private boss!: { sprite: Phaser.GameObjects.Sprite; phone: Phaser.GameObjects.Text; label: Phaser.GameObjects.Text; alert: Phaser.GameObjects.Text };
   private houseOverlay!: Phaser.GameObjects.Rectangle;
+  /** Bar kecurigaan di atas rumah target (dunia peta, bukan HUD): digambar ulang hanya saat nilainya berubah. */
+  private susGfx!: Phaser.GameObjects.Graphics;
+  private susIcon!: Phaser.GameObjects.Text;
+  private susAnchor = { x: 0, y: 0 };   // pusat bar di dunia, tepat di atas puncak bangunan rumah
+  private susW = 64;
+  private susAlpha = 0;                 // 0 = tersembunyi; naik/turun halus saat pemain mendekat/menjauh
+  private susDrawn = -1;                // nilai yang terakhir digambar (-1 = perlu gambar ulang)
+  private susDrawX = 0; private susDrawY = 0;   // posisi tampil terakhir (bisa digeser agar tetap di dalam layar)
   private tilemap: Phaser.Tilemaps.Tilemap | null = null;
   /** Layer bangunan/pohon — tile yg terisi di sini dianggap tembok (tidak bisa dilewati avatar). */
   private infraLayer: Phaser.Tilemaps.TilemapLayer | null = null;
@@ -158,7 +170,6 @@ export class MapScene extends Phaser.Scene {
     this.storyActive = false; this.storyLines = []; this.storyIndex = 0; this.storyOnDone = null;
     this.overlayOpen = false; this.keys = {}; this.lastDoorHintAt = 0;
     Hud.hideDialogue(); Hud.hideStoryLine();
-    Hud.updateSuspicion(this.state);
 
     this.activateView();
     // Saat Map di-pause lalu di-resume (mis. setelah keluar rumah, atau setelah panel briefing ditutup),
@@ -186,6 +197,7 @@ export class MapScene extends Phaser.Scene {
     this.buildBoss();
 
     this.avatar = this.makePerson('A', 'Kamu', SPAWN.x, SPAWN.y, 3, false, []);
+    this.updateSuspicionBar(true);   // mulai dari tersembunyi/terbarui sesuai posisi avatar
     this.avatar.label?.destroy(); // avatar tidak perlu label nama
     this.cameras.main.setRoundPixels(true);   // cegah getar/seam tile saat kamera bergeser (zoom pecahan)
     this.cameras.main.startFollow(this.avatar.sprite, true, 1, 1);
@@ -325,6 +337,7 @@ export class MapScene extends Phaser.Scene {
     this.cameras.main.setBounds(0, 0, WORLD_W, WORLD_H);
     this.fitViewToContainer();
     this.houseOverlay.setPosition(HOUSE.x, HOUSE.y).setSize(HOUSE.w, HOUSE.h);
+    this.placeSuspicionBar();   // rumah target chapter baru -> bar pindah ke atas rumah itu
     const b = this.boss;
     b.sprite.setPosition(BOSS.x, BOSS.y);
     b.phone.setPosition(BOSS.x + 11, BOSS.y - CHAR_HEIGHT_MAP * 0.6);
@@ -375,6 +388,11 @@ export class MapScene extends Phaser.Scene {
     // rumah mana yg jadi target — semua bangunan di peta terlihat sama.
     this.houseOverlay = this.add.rectangle(HOUSE.x, HOUSE.y, HOUSE.w, HOUSE.h, 0x5affa0, 0.28)
       .setOrigin(0, 0).setDepth(2).setVisible(false);
+    // Bar kecurigaan: depth di atas semua objek dunia (atap/pohon/karakter), tersembunyi sampai pemain mendekati rumah.
+    this.susGfx = this.add.graphics().setDepth(12).setVisible(false);
+    this.susIcon = this.add.text(0, 0, '😰', { fontSize: '10px' }).setOrigin(0.5).setDepth(12).setVisible(false);
+    this.susAlpha = 0; this.susDrawn = -1;
+    this.placeSuspicionBar();
   }
 
   private buildBoss(): void {
@@ -794,11 +812,74 @@ export class MapScene extends Phaser.Scene {
   }
 
   // ---------- queries (radius identik dengan kode asli) ----------
-  private nearHouse(): boolean {
-    // Jarak avatar ke TEPI persegi rumah (bukan ke pusat), krn ukuran rumah di peta Tiled bebas.
+  /** Jarak avatar ke TEPI persegi rumah (bukan ke pusat), krn ukuran rumah di peta Tiled bebas. */
+  private houseEdgeDist(): number {
     const cx = Phaser.Math.Clamp(this.avatar.x, HOUSE.x, HOUSE.x + HOUSE.w);
     const cy = Phaser.Math.Clamp(this.avatar.y, HOUSE.y, HOUSE.y + HOUSE.h);
-    return dist(this.avatar.x, this.avatar.y, cx, cy) < 50;
+    return dist(this.avatar.x, this.avatar.y, cx, cy);
+  }
+  private nearHouse(): boolean { return this.houseEdgeDist() < 50; }
+
+  /**
+   * Letakkan bar kecurigaan tepat di atas rumah target: di tengah horizontal rumah, dan di atas puncak bangunannya. Puncak dicari
+   * dengan menelusuri layer Infrastruktur ke atas dari tepi atas persegi rumah selama masih ada tile (atap bisa menjulang di atas
+   * persegi, mis. Chapter 1), maksimal 6 tile.
+   */
+  private placeSuspicionBar(): void {
+    let top = HOUSE.y;
+    if (this.infraLayer && this.tilemap) {
+      const tw = this.tilemap.tileWidth, th = this.tilemap.tileHeight;
+      const c0 = Math.floor(HOUSE.x / tw), c1 = Math.floor((HOUSE.x + HOUSE.w - 1) / tw);
+      let r = Math.floor(HOUSE.y / th) - 1;
+      for (let steps = 0; r >= 0 && steps < 6; r--, steps++) {
+        let any = false;
+        for (let c = c0; c <= c1 && !any; c++) any = this.infraLayer.hasTileAt(c, r);
+        if (!any) break;
+        top = r * th;
+      }
+    }
+    this.susW = Phaser.Math.Clamp(Math.round(HOUSE.w * 0.8), 56, 96);
+    this.susAnchor = { x: HOUSE.x + HOUSE.w / 2, y: Math.max(SUS_BAR_H + 4, top - 8) };
+    this.susDrawn = -1;   // paksa gambar ulang di posisi baru
+  }
+
+  private drawSuspicionBar(value: number, cx: number, cy: number): void {
+    const g = this.susGfx, w = this.susW, h = SUS_BAR_H, total = w + 14;   // 14 = ikon 😰 di kiri bar
+    const x0 = cx - total / 2 + 14, y0 = cy - h / 2;
+    g.clear();
+    g.fillStyle(0x0a0e1a, 0.85).fillRoundedRect(x0 - 1, y0 - 1, w + 2, h + 2, 3);
+    const fill = Math.round((w - 2) * value / 100);
+    if (fill > 0) {
+      // Amber -> merah makin tinggi kecurigaannya.
+      const c = Phaser.Display.Color.Interpolate.ColorWithColor(new Phaser.Display.Color(245, 166, 35), new Phaser.Display.Color(255, 59, 59), 100, value);
+      g.fillStyle(Phaser.Display.Color.GetColor(c.r, c.g, c.b), 1);
+      if (fill >= 5) g.fillRoundedRect(x0, y0, fill, h, 2); else g.fillRect(x0, y0, fill, h);
+    }
+    g.lineStyle(1, 0xffffff, 0.9).strokeRoundedRect(x0 - 1, y0 - 1, w + 2, h + 2, 3);
+    this.susIcon.setPosition(cx - total / 2 + 6, cy);
+  }
+
+  /** Bar hanya tampil saat pemain mendekati rumah target (muncul/hilang dengan fade); selain itu tersembunyi. */
+  private updateSuspicionBar(force = false, deltaMs = 16.7): void {
+    const near = this.avatar ? this.houseEdgeDist() < SUS_BAR_SHOW_RADIUS : false;
+    // Fade berbasis waktu (bukan per-frame) supaya kecepatannya sama di semua perangkat: konstanta waktu ~90 ms.
+    this.susAlpha = force ? (near ? 1 : 0) : Phaser.Math.Linear(this.susAlpha, near ? 1 : 0, 1 - Math.exp(-deltaMs / 90));
+    if (this.susAlpha < 0.03) this.susAlpha = 0;
+    const visible = this.susAlpha > 0;
+    this.susGfx.setVisible(visible); this.susIcon.setVisible(visible);
+    if (!visible) return;
+    this.susGfx.setAlpha(this.susAlpha); this.susIcon.setAlpha(this.susAlpha);
+    // Tepat di atas rumah. Kalau posisi itu di luar layar (mis. rumah besar di Chapter 6 saat pemain di depan pintu), bar ditahan di
+    // tepi layar supaya pemain tetap melihatnya selama berada di dekat rumah.
+    const cam = this.cameras.main, wv = cam.worldView, total = this.susW + 14;
+    const minX = wv.x + total / 2 + 4, maxX = wv.right - total / 2 - 40 / cam.zoom;   // sisakan ruang untuk tombol "i" di pojok kanan atas
+    const cx = Math.round(Phaser.Math.Clamp(this.susAnchor.x, minX, Math.max(minX, maxX)));
+    const cy = Math.round(Math.max(this.susAnchor.y, wv.y + SUS_BAR_H / 2 + 8));
+    const v = Math.round(this.state.suspicion * 2) / 2;
+    if (force || v !== this.susDrawn || cx !== this.susDrawX || cy !== this.susDrawY) {
+      this.susDrawn = v; this.susDrawX = cx; this.susDrawY = cy;
+      this.drawSuspicionBar(v, cx, cy);
+    }
   }
   private nearDoor(): boolean { return dist(this.avatar.x, this.avatar.y, DOOR_SPOT.x, DOOR_SPOT.y) < 34; }
   private nearestNPC(): Person | null {
@@ -914,6 +995,7 @@ export class MapScene extends Phaser.Scene {
   private laporBos(): void {
     if (this.overlayOpen) return;
     this.state.missionReported = true;
+    this.state.save();   // chapter ini tercatat selesai di rekap segera setelah dilaporkan
     const chapter = this.state.chapter;
     const hasNext = this.state.hasNextChapter;
     Hud.setToast('📞 Menghubungi Bos...', '#00d9a3');
@@ -939,6 +1021,8 @@ export class MapScene extends Phaser.Scene {
           // Tamat: kembali ke menu pilih mode. Progres di-reset saat Story dipilih lagi (MenuScene).
           this.overlayOpen = false;
           this.state.storyInProgress = false;   // tamat: menu tidak menawarkan "Lanjutkan" lagi
+          this.state.storyCompleted = true;     // tercatat 'tamat' di rekap skor guru
+          this.state.save();
           this.scene.start('Menu');
         });
       }
@@ -972,7 +1056,7 @@ export class MapScene extends Phaser.Scene {
 
     Hud.updateClock(this.state);
     Hud.renderLog(this.state);
-    Hud.updateSuspicion(this.state);
+    this.updateSuspicionBar(true);
     Hud.setToast('🛒 Tekan F untuk menaruh / mengambil gerobak. Taruh gerobak dulu sebelum masuk rumah target.', '#f5a623');
   }
 
@@ -992,7 +1076,7 @@ export class MapScene extends Phaser.Scene {
   }
 
   // ---------- loop ----------
-  update(): void {
+  update(_time: number, delta: number): void {
     if (DEBUG_DOOR) this.drawDebug();
     // Saat dialog NPC terbuka, kunci gerakan avatar supaya pemain tidak jalan sambil ngobrol.
     if (this.dialogueOpen) {
@@ -1036,7 +1120,7 @@ export class MapScene extends Phaser.Scene {
     } else {
       this.state.suspicion = Math.max(0, this.state.suspicion - 0.15);
     }
-    Hud.updateSuspicion(this.state);
+    this.updateSuspicionBar(false, delta);
     if (this.state.suspicion >= 100) {
       Hud.setToast('🚨 Kamu terlalu lama nongkrong, warga curiga! Menjauh dulu...', '#ff6b6b');
       this.state.suspicion = 0;

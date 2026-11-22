@@ -144,7 +144,6 @@ export const Hud = {
   clockIcon: $('clockIcon'),
   clockCountdown: $('clockCountdown'),
   skipTimeBtn: $<HTMLButtonElement>('skipTimeBtn'),
-  susBar: $<HTMLDivElement>('susBar'),
   toast: $('toast'),
   logTable: $<HTMLTableElement>('logTable'),
   baksoBtn: $<HTMLButtonElement>('baksoBtn'),
@@ -178,10 +177,6 @@ export const Hud = {
   updateClockCountdown(state: GameState): void {
     const secLeft = Math.max(0, Math.ceil((state.nextTimeChange - Date.now()) / 1000));
     this.clockCountdown.textContent = `(ganti dlm ${secLeft}s)`;
-  },
-
-  updateSuspicion(state: GameState): void {
-    this.susBar.style.width = state.suspicion + '%';
   },
 
   renderLog(state: GameState): void {
