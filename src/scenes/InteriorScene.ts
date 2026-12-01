@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import { GameState, dist, dirFromDelta, Direction } from '../state/GameState';
 import { Hud } from '../state/Hud';
 import { charFrame, CHAR_SCALE_MAP } from '../state/Sprites';
-import { StealthSystem } from '../systems/StealthSystem'
+import { StealthSystem } from '../systems/StealthSystem';
+import { bindAnalogStick, AnalogVector } from '../ui/AnalogStick';
 
 /**
  * Interior sekarang dibangun dari peta Tiled (CHAPTERS[i].interiorMap), bukan lagi dari add.rectangle.
@@ -76,6 +77,7 @@ export class InteriorScene extends Phaser.Scene {
   private hazardObjs: Phaser.Types.Tilemaps.TiledObject[] = [];
 
   private keys: Record<string, boolean> = {};
+  private joy: AnalogVector = { x: 0, y: 0 };
   private readonly keyMap: Record<string, string> = {
     arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down', arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right'
   };
@@ -97,6 +99,7 @@ export class InteriorScene extends Phaser.Scene {
   create(): void {
     this.state = this.registry.get('state') as GameState;
     this.keys = {};
+    this.joy = { x: 0, y: 0 };
     this.stealth = null;
     this.extraSortImg = null;
     this.extraSortY = 0;
@@ -149,32 +152,15 @@ export class InteriorScene extends Phaser.Scene {
     (document.getElementById('exitHouseBtn') as HTMLButtonElement).onclick = () => this.exitHouse();
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
+    const unbindAnalog = bindAnalogStick('i_analogPad', v => { this.joy = v; });
     this.events.once('shutdown', () => {
+      unbindAnalog();
       this.stealth?.destroy(); this.stealth = null;
       window.removeEventListener('keydown', this.onKeyDown);
       window.removeEventListener('keyup', this.onKeyUp);
       this.events.off(Phaser.Scenes.Events.RESUME, this.onResume);
     });
-    // onpointerdown (bukan addEventListener) supaya tidak menumpuk listener tiap masuk rumah.
-    const bindHold = (id: string, dir: string) => {
-      const el = document.getElementById(id)!;
-      const down = (e: PointerEvent) => {
-        e.preventDefault();
-        this.keys[dir] = true;
-        el.classList.add('pressed');
-      };
-      const up = () => {
-        this.keys[dir] = false;
-        el.classList.remove('pressed');
-      };
-      el.onpointerdown = down;
-      el.onpointerup = up;
-      el.onpointerleave = up;
-      el.onpointercancel = up;
-      el.oncontextmenu = (e) => e.preventDefault();
-    };
     this.ready = true;
-    bindHold('i_btnUp', 'up'); bindHold('i_btnDown', 'down'); bindHold('i_btnLeft', 'left'); bindHold('i_btnRight', 'right');
   }
 
   /** Pasang kanvas game ke slot panel interior & tampilkan panel yang benar. Dipanggil di create() dan tiap kali Scene ini resume (mis. batal dari minigame hacking). */
@@ -418,6 +404,10 @@ export class InteriorScene extends Phaser.Scene {
     if (this.keys.down) dy += SPEED;
     if (this.keys.left) dx -= SPEED;
     if (this.keys.right) dx += SPEED;
+    if (!dx && !dy && (this.joy.x !== 0 || this.joy.y !== 0)) {
+      dx = this.joy.x * SPEED;
+      dy = this.joy.y * SPEED;
+    }
     this.avatar.walking = !!(dx || dy);
     if (this.avatar.walking) {
       const nd = dirFromDelta(dx, dy); if (nd) this.avatar.dir = nd;

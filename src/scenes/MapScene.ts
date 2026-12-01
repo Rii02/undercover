@@ -5,6 +5,7 @@ import { Hud, playerSpeakerLabel } from '../state/Hud';
 import { charFrame, CHAR_SCALE_MAP, CART_SCALE_MAP, CHAR_HEIGHT_MAP } from '../state/Sprites';
 import { showMissionComplete, showChapterTransition } from '../ui/MissionComplete';
 import { mountStoryMenuButton } from '../ui/StoryMenu';
+import { bindAnalogStick, AnalogVector } from '../ui/AnalogStick';
 
 // ---------- Peta dari Tiled ----------
 // Tiap chapter punya peta sendiri (CHAPTERS[i].map di Chapters.ts: key, file, spawn, boss, rumah, pintu).
@@ -140,12 +141,14 @@ export class MapScene extends Phaser.Scene {
   private cartPlacedFacing: Direction = 'right';
   private qSound: HTMLAudioElement | null = null;
   private cartBtn: HTMLButtonElement | null = null;
+  private soundBtn: HTMLButtonElement | null = null;
   private lastDoorHintAt = 0;
   // Kalibrasi pintu (hanya aktif dgn ?debug=1)
   private debugGfx: Phaser.GameObjects.Graphics | null = null;
   private debugText: Phaser.GameObjects.Text | null = null;
   private debugDoors: Record<number, { x: number; y: number }> = {};
   private keys: Record<string, boolean> = {};
+  private joy: AnalogVector = { x: 0, y: 0 };
   private countdownTimer?: Phaser.Time.TimerEvent;
   /** Timer pergantian slot waktu (loop tiap TIME_INTERVAL_MS). Disimpan supaya bisa di-reset saat waktu dilewati. */
   private timeEvent?: Phaser.Time.TimerEvent;
@@ -179,7 +182,7 @@ export class MapScene extends Phaser.Scene {
     this.cartPlaced = false; this.cartFacing = 'right'; this.cartPlacedFacing = 'right'; this.cartSpot = { x: 0, y: 0 };
     this.dialogueOpen = false; this.dialogueNpc = null;
     this.storyActive = false; this.storyLines = []; this.storyIndex = 0; this.storyOnDone = null;
-    this.overlayOpen = false; this.keys = {}; this.lastDoorHintAt = 0;
+    this.overlayOpen = false; this.keys = {}; this.joy = { x: 0, y: 0 }; this.lastDoorHintAt = 0;
     Hud.hideDialogue(); Hud.hideStoryLine();
 
     this.activateView();
@@ -250,6 +253,8 @@ export class MapScene extends Phaser.Scene {
       return b;
     })();
     this.cartBtn.onclick = () => this.toggleCart();
+    this.soundBtn = document.getElementById('soundBtn') as HTMLButtonElement | null;
+    if (this.soundBtn) this.soundBtn.onclick = () => this.playQSound();
     Hud.setToast('🛒 Tekan F untuk menaruh / mengambil gerobak. Taruh gerobak dulu sebelum masuk rumah target.', '#f5a623');
     Hud.reportBtn.onclick = () => this.laporBos();
     Hud.dialogCtaBtn.onclick = () => this.advanceStory();
@@ -877,30 +882,14 @@ export class MapScene extends Phaser.Scene {
     const ku = (e: KeyboardEvent) => { const k = e.key.toLowerCase(); if (map[k]) this.keys[map[k]] = false; };
     window.addEventListener('keydown', kd);
     window.addEventListener('keyup', ku);
+    const unbindAnalog = bindAnalogStick('analogPad', v => { this.joy = v; });
     this.events.once('shutdown', () => {
+      unbindAnalog();
       window.removeEventListener('keydown', kd);
       window.removeEventListener('keyup', ku);
       this.countdownTimer?.remove();
       this.timeEvent?.remove();
     });
-    const bindHold = (id: string, dir: string) => {
-      const el = document.getElementById(id)!;
-      const down = (e: PointerEvent) => {
-        e.preventDefault();
-        this.keys[dir] = true;
-        el.classList.add('pressed');
-      };
-      const up = () => {
-        this.keys[dir] = false;
-        el.classList.remove('pressed');
-      };
-      el.onpointerdown = down;
-      el.onpointerup = up;
-      el.onpointerleave = up;
-      el.onpointercancel = up;
-      el.oncontextmenu = (e) => e.preventDefault();
-    };
-    bindHold('btnUp', 'up'); bindHold('btnDown', 'down'); bindHold('btnLeft', 'left'); bindHold('btnRight', 'right');
   }
 
   /** KALIBRASI PINTU (?debug=1): tekan K saat berdiri di depan pintu rumah -> posisi itu jadi DOOR_SPOT (langsung berlaku),
@@ -1207,6 +1196,7 @@ export class MapScene extends Phaser.Scene {
     // Saat dialog NPC terbuka, kunci gerakan avatar supaya pemain tidak jalan sambil ngobrol.
     if (this.dialogueOpen) {
       this.keys.up = this.keys.down = this.keys.left = this.keys.right = false;
+      this.joy = { x: 0, y: 0 };
     }
 
     const speed = 3;
@@ -1215,6 +1205,10 @@ export class MapScene extends Phaser.Scene {
     if (this.keys.down) dy += speed;
     if (this.keys.left) dx -= speed;
     if (this.keys.right) dx += speed;
+    if (!dx && !dy && (this.joy.x !== 0 || this.joy.y !== 0)) {
+      dx = this.joy.x * speed;
+      dy = this.joy.y * speed;
+    }
     this.avatar.walking = !!(dx || dy);
     if (this.avatar.walking) {
       const nd = dirFromDelta(dx, dy);
@@ -1279,6 +1273,9 @@ export class MapScene extends Phaser.Scene {
     if (this.nearDoor() && !this.state.caseSolved && this.cartRuleMessage() && this.time.now - this.lastDoorHintAt > 6000) {
       this.lastDoorHintAt = this.time.now;
       Hud.setToast(this.cartRuleMessage()!, '#f5a623');
+    }
+    if (this.soundBtn) {
+      this.soundBtn.disabled = this.dialogueOpen || this.storyActive;
     }
     Hud.reportBtn.disabled = !(this.nearBoss() && this.state.caseSolved && !this.state.missionReported) || this.dialogueOpen;
   }

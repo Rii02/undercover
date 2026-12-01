@@ -81,9 +81,19 @@
   .actBtn:disabled{opacity:.35; cursor:not-allowed}
   #baksoBtn{background:var(--accent); color:#2a1900}
   #enterBtn{background:var(--good); color:#08251c}
-  .dpad{display:grid; grid-template-columns:repeat(3,44px); grid-template-rows:repeat(3,44px); gap:4px; justify-content:center; margin-top:8px}
-  .dpad button{border:none; border-radius:10px; background:var(--off); color:var(--text); font-size:1rem; cursor:pointer}
-  .dpad button:active{background:var(--accent)}
+  .analog-pad{
+    position:relative; width:116px; height:116px; margin:8px auto 0; border-radius:50%;
+    background:rgba(16,22,36,.42); border:2px solid var(--wire);
+    touch-action:none; user-select:none; -webkit-user-select:none;
+  }
+  .analog-knob{
+    position:absolute; left:50%; top:50%; width:48px; height:48px; margin:-24px 0 0 -24px;
+    border-radius:50%; background:var(--off); border:2px solid rgba(255,255,255,.5);
+    pointer-events:none; transition:transform .12s ease-out, background .12s;
+  }
+  .analog-pad.active .analog-knob{
+    background:var(--accent); border-color:#fff; transition:none;
+  }
   #toast{min-height:1.3em; font-size:clamp(.8rem, 1vw + 1vh, 1.3rem); text-align:center; font-weight:600; color:var(--accent-text); margin-top:4px}
 
   /* ==== Layout dua-kolom di dalam tiap panel: kolom kanvas game + kolom sidebar kontrol.
@@ -265,9 +275,9 @@
     .panel{padding:10px 14px; border-radius:14px}
 
     /* Di desktop kontrol gerak & interaksi dipakai lewat keyboard (WASD/panah + E),
-       jadi dpad & tombol aksi disentuhan (mobile-only) disembunyikan.
+       jadi analog & tombol aksi sentuhan (mobile-only) disembunyikan.
        html:not(.is-mobile) memastikan perangkat sentuh tetap menampilkan kontrol saat landscape >= 760px. */
-    html:not(.is-mobile) .dpad, html:not(.is-mobile) #actionRow{display:none}
+    html:not(.is-mobile) .analog-pad, html:not(.is-mobile) #actionRow{display:none}
 
     .gameLayout{flex-direction:column; align-items:stretch; gap:8px}
     .gameCol{width:100%}
@@ -338,26 +348,23 @@
     display:block !important; position:absolute; inset:0;
     pointer-events:none; z-index:14; margin:0; max-width:none;
   }
-  html.is-mobile .dpad{
+  html.is-mobile .analog-pad{
     position:absolute;
-    left:max(10px, env(safe-area-inset-left,10px));
-    bottom:max(10px, env(safe-area-inset-bottom,10px));
-    margin:0; pointer-events:auto;
-    grid-template-columns:repeat(3,44px); grid-template-rows:repeat(3,44px); gap:4px;
-    touch-action:none;
-  }
-  html.is-mobile .dpad button{
-    background:rgba(16,22,36,.58);
+    left:max(14px, env(safe-area-inset-left,14px));
+    bottom:max(14px, env(safe-area-inset-bottom,14px));
+    width:118px; height:118px; margin:0; pointer-events:auto;
+    background:rgba(16,22,36,.44);
     backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
-    border:2px solid rgba(255,255,255,.26); color:#eef2f7;
-    border-radius:12px; font-size:1rem;
-    user-select:none; -webkit-user-select:none; touch-action:none;
-    box-shadow:0 2px 8px rgba(0,0,0,.35);
-    transition:transform .06s, background .06s;
+    border:2px solid rgba(255,255,255,.26);
+    box-shadow:0 4px 16px rgba(0,0,0,.38), inset 0 0 18px rgba(255,255,255,.06);
   }
-  html.is-mobile .dpad button:active,
-  html.is-mobile .dpad button.pressed{
-    background:var(--accent); color:#2a1900; border-color:#fff; transform:scale(.94);
+  html.is-mobile .analog-knob{
+    width:50px; height:50px; margin:-25px 0 0 -25px;
+    background:rgba(255,255,255,.28); border:2px solid rgba(255,255,255,.7);
+    box-shadow:0 2px 10px rgba(0,0,0,.45);
+  }
+  html.is-mobile .analog-pad.active .analog-knob{
+    background:var(--accent); border-color:#fff;
   }
   html.is-mobile #actionRow{
     display:flex !important; flex-wrap:wrap; justify-content:flex-end; align-items:flex-end; gap:8px;
@@ -454,12 +461,11 @@
         <div id="actionRow">
           <button class="actBtn" id="baksoBtn" disabled>Ajak Bicara (E)</button>
           <button class="actBtn" id="enterBtn" disabled>Masuk Diam-diam (E)</button>
+          <button class="actBtn" id="soundBtn" type="button">Suara Bakso (Q)</button>
           <button class="actBtn" id="reportBtn" disabled style="background:var(--good); color:#08251c">Lapor Bos (E)</button>
         </div>
-        <div class="dpad">
-          <div></div><button id="btnUp">▲</button><div></div>
-          <button id="btnLeft">◀</button><div></div><button id="btnRight">▶</button>
-          <div></div><button id="btnDown">▼</button><div></div>
+        <div class="analog-pad" id="analogPad" aria-label="Analog gerak">
+          <div class="analog-knob"></div>
         </div>
       </div>
     </div>
@@ -496,10 +502,8 @@
         <div id="actionRow">
           <button class="actBtn" id="computerBtn" disabled style="background:var(--good); color:#08251c">Bobol Komputer (E)</button>
         </div>
-        <div class="dpad">
-          <div></div><button id="i_btnUp">▲</button><div></div>
-          <button id="i_btnLeft">◀</button><div></div><button id="i_btnRight">▶</button>
-          <div></div><button id="i_btnDown">▼</button><div></div>
+        <div class="analog-pad" id="i_analogPad" aria-label="Analog gerak">
+          <div class="analog-knob"></div>
         </div>
       </div>
     </div>
