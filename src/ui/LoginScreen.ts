@@ -135,13 +135,13 @@ interface Field {
 }
 
 function fieldsFor(role: Role, mode: Mode): Field[] {
-  const user: Field = { id: 'username', label: 'Username', type: 'text', autocomplete: 'username', placeholder: 'mr. budi', maxLength: 20 };
+  const user: Field = { id: 'username', label: 'Username', type: 'text', autocomplete: 'username', placeholder: 'budi', maxLength: 20 };
   if (mode === 'masuk') return [user, { id: 'password', label: 'Sandi', type: 'password', autocomplete: 'current-password', maxLength: 64 }];
-  const nama: Field = { id: 'nama', label: 'Nama lengkap', type: 'text', autocomplete: 'name', placeholder: 'mis. Budi Santoso', maxLength: 40 };
+  const nama: Field = { id: 'nama', label: 'Nama lengkap', type: 'text', autocomplete: 'name', placeholder: 'Budi Santoso', maxLength: 40 };
   const pw: Field = { id: 'password', label: 'Sandi', type: 'password', autocomplete: 'new-password', maxLength: 64, help: 'Minimal 6 karakter.' };
   const pw2: Field = { id: 'password2', label: 'Ulangi sandi', type: 'password', autocomplete: 'new-password', maxLength: 64 };
   if (role === 'murid') {
-    return [nama, { id: 'kelas', label: 'Kelas', type: 'text', autocomplete: 'off', placeholder: 'mis. X-1', maxLength: 12 },
+    return [nama, { id: 'kelas', label: 'Kelas', type: 'text', autocomplete: 'off', placeholder: 'X-1', maxLength: 12 },
       { ...user, help: '3–20 karakter: huruf kecil, angka, titik, atau garis bawah.' }, pw, pw2];
   }
   return [nama, { ...user, help: '3–20 karakter: huruf kecil, angka, titik, atau garis bawah.' }, pw, pw2];
