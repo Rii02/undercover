@@ -36,7 +36,7 @@ const SPARK_COLORS = ['#3dff6a', '#f5a623', '#00d9a3', '#ffe066', '#ffffff'];
 const CSS = `
 .mc-overlay{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;
   background:radial-gradient(ellipse at center,rgba(8,20,16,.94) 0%,rgba(2,6,10,.98) 70%);
-  font-family:monospace;color:#eef2f7;overflow:hidden;animation:mc-fade-in .45s ease-out both}
+  font-family:monospace;color:#eef2f7;overflow-x:hidden;overflow-y:auto;padding:env(safe-area-inset-top,8px) env(safe-area-inset-right,8px) env(safe-area-inset-bottom,8px) env(safe-area-inset-left,8px);animation:mc-fade-in .45s ease-out both}
 .mc-overlay.mc-out{animation:mc-fade-out .35s ease-in both}
 .mc-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;animation:mc-flash .7s ease-out .1s both}
 .mc-rays{position:absolute;width:150vmax;height:150vmax;left:50%;top:50%;margin:-75vmax 0 0 -75vmax;pointer-events:none;
@@ -117,6 +117,32 @@ const CSS = `
   .mc-flash,.mc-spark{display:none}
   .mc-rays{opacity:1}.mc-badge{transform:none}.mc-badge path{stroke-dashoffset:0}
   .mc-letter,.mc-sub,.mc-stars span,.mc-score,.mc-btn{opacity:1;transform:none}.mc-line{width:min(320px,70vw)}
+}
+@media (max-height:560px){
+  .mc-card{gap:6px;padding:10px 16px}
+  .mc-badge{width:48px;height:48px}
+  .mc-badge svg{width:26px;height:26px}
+  .mc-word{font-size:clamp(20px,6.2dvh,36px)}
+  .mc-sub{font-size:11px}
+  .mc-stars{font-size:18px;gap:6px}
+  .mc-score{padding:6px 16px;gap:1px}
+  .mc-score-name{font-size:12px}
+  .mc-score-label{font-size:10px}
+  .mc-score-num{font-size:clamp(22px,6.5dvh,32px)}
+  .mc-btn{margin-top:2px;padding:8px 20px;font-size:13px}
+  .ct-card{gap:6px;padding:12px}
+  .ct-num{font-size:clamp(26px,9dvh,44px)}
+  .ct-title{font-size:clamp(13px,4dvh,18px)}
+}
+@media (max-height:400px){
+  .mc-card{gap:4px;padding:8px 14px}
+  .mc-badge{width:40px;height:40px}
+  .mc-badge svg{width:22px;height:22px}
+  .mc-word{font-size:clamp(18px,5.5dvh,26px)}
+  .mc-stars{font-size:15px}
+  .mc-score{padding:4px 14px}
+  .mc-score-num{font-size:22px}
+  .mc-btn{padding:7px 18px;font-size:12px}
 }`;
 
 function injectStyle(): void {
