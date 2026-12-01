@@ -151,9 +151,9 @@
 
 
   /* ==== Popup pilih mode (Story / Simulasi) ==== */
-  #modeOverlay{display:none; position:fixed; inset:0; z-index:1000; background:var(--scrim); align-items:center; justify-content:center; padding:16px}
+  #modeOverlay{display:none; position:fixed; inset:0; z-index:1000; background:var(--scrim); justify-content:center; overflow-y:auto; padding:16px}
   #modeOverlay.show{display:flex}
-  #modeCard{background:var(--panel); border:3px solid var(--accent); border-radius:20px; padding:clamp(24px,4vh,44px) clamp(22px,3vw,48px); width:100%; max-width:760px; box-shadow:0 14px 48px var(--shadow-lg); text-align:center}
+  #modeCard{margin:auto; background:var(--panel); border:3px solid var(--accent); border-radius:20px; padding:clamp(24px,4vh,44px) clamp(22px,3vw,48px); width:100%; max-width:760px; box-shadow:0 14px 48px var(--shadow-lg); text-align:center}
   #modeCard h2{margin:0 0 8px; font-size:clamp(1.5rem,2.4vw + 1vh,2.4rem); line-height:1.2}
   #modeCard p{margin:0 0 clamp(16px,3vh,30px); opacity:.75; font-size:clamp(1rem,1vw + 1vh,1.35rem)}
   .modeBtn{display:block; width:100%; text-align:left; border:3px solid var(--wire); border-radius:16px; padding:clamp(18px,3vh,30px) clamp(18px,2.4vw,32px); margin-top:clamp(12px,2vh,20px); cursor:pointer; background:var(--bg); color:var(--text); font-family:inherit; transition:transform .12s, border-color .12s}
@@ -334,11 +334,11 @@
   }
   html.is-mobile #mapView .statrow,
   html.is-mobile #interiorView .statrow{
-    margin-bottom:4px; font-size:.82rem; padding-right:205px; min-height:28px;
+    margin-bottom:4px; font-size:.8rem; padding-right:168px; min-height:28px;
   }
   html.is-mobile #mapCanvasSlot,
   html.is-mobile #interiorCanvasSlot{
-    width:100%; max-width:none; height:calc(100dvh - 54px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+    width:100%; max-width:none; height:calc(100dvh - 50px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
     min-height:200px; margin:0 auto;
   }
   html.is-mobile #mapCanvasSlot canvas,
@@ -350,43 +350,49 @@
   }
   html.is-mobile .analog-pad{
     position:absolute;
-    left:max(14px, env(safe-area-inset-left,14px));
-    bottom:max(14px, env(safe-area-inset-bottom,14px));
-    width:118px; height:118px; margin:0; pointer-events:auto;
+    left:max(12px, env(safe-area-inset-left,12px));
+    bottom:max(12px, env(safe-area-inset-bottom,12px));
+    width:96px; height:96px; margin:0; pointer-events:auto;
     background:rgba(16,22,36,.44);
     backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
     border:2px solid rgba(255,255,255,.26);
-    box-shadow:0 4px 16px rgba(0,0,0,.38), inset 0 0 18px rgba(255,255,255,.06);
+    box-shadow:0 4px 14px rgba(0,0,0,.38), inset 0 0 14px rgba(255,255,255,.06);
   }
   html.is-mobile .analog-knob{
-    width:50px; height:50px; margin:-25px 0 0 -25px;
+    width:42px; height:42px; margin:-21px 0 0 -21px;
     background:rgba(255,255,255,.28); border:2px solid rgba(255,255,255,.7);
-    box-shadow:0 2px 10px rgba(0,0,0,.45);
+    box-shadow:0 2px 8px rgba(0,0,0,.45);
   }
   html.is-mobile .analog-pad.active .analog-knob{
     background:var(--accent); border-color:#fff;
   }
   html.is-mobile #actionRow{
-    display:flex !important; flex-wrap:wrap; justify-content:flex-end; align-items:flex-end; gap:8px;
+    display:flex !important; flex-wrap:wrap; justify-content:flex-end; align-items:flex-end; gap:6px;
     position:absolute;
     right:max(10px, env(safe-area-inset-right,10px));
     bottom:max(10px, env(safe-area-inset-bottom,10px));
-    margin:0; max-width:min(270px,48vw); pointer-events:auto;
+    margin:0; max-width:min(240px,46vw); pointer-events:auto;
   }
   html.is-mobile #actionRow .actBtn{
-    flex:0 1 auto; min-height:42px; padding:8px 13px; border-radius:999px; font-size:.78rem;
+    flex:0 1 auto; min-height:36px; padding:6px 12px; border-radius:999px; font-size:.74rem; line-height:1.1; white-space:nowrap;
     border:2px solid rgba(255,255,255,.24);
-    box-shadow:0 3px 10px rgba(0,0,0,.4);
+    box-shadow:0 2px 8px rgba(0,0,0,.4);
     backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
     user-select:none; -webkit-user-select:none; touch-action:manipulation;
   }
-  html.is-mobile #actionRow .actBtn:disabled{opacity:.32}
+  html.is-mobile #actionRow .actBtn:disabled{opacity:.35}
+  /* Sembunyikan tombol aksi kontekstual saat belum di dekat target agar layar tetap lega */
+  html.is-mobile #baksoBtn:disabled,
+  html.is-mobile #enterBtn:disabled,
+  html.is-mobile #reportBtn:disabled,
+  html.is-mobile #computerBtn:disabled{display:none}
+  html.is-mobile #logInfoBtn{width:30px; height:30px; font-size:.95rem; top:6px; right:6px}
   html.is-mobile #toast,
   html.is-mobile #interiorHint{
-    position:absolute; top:8px; left:50%; transform:translateX(-50%); z-index:13;
-    margin:0; padding:3px 12px; border-radius:999px;
+    position:absolute; top:6px; left:50%; transform:translateX(-50%); z-index:13;
+    margin:0; padding:3px 10px; border-radius:999px;
     background:rgba(10,14,26,.72); color:var(--accent-text);
-    font-size:.76rem; font-weight:600; max-width:calc(100% - 108px);
+    font-size:.72rem; font-weight:600; max-width:calc(100% - 88px);
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis; pointer-events:none;
   }
   html.is-mobile #toast:empty,
@@ -396,17 +402,25 @@
   }
   html.is-mobile #dialogText{min-height:3.2em; max-height:38vh}
 
+  /* Tombol Fullscreen ringkas (kotak 44px seperti tombol tema) di mobile */
+  html.is-mobile #fullscreenBtn{
+    width:44px; min-width:44px; height:44px; min-height:44px; padding:0;
+    display:flex; align-items:center; justify-content:center;
+  }
   /* Pindahkan tombol melayang (Menu, Full, Tema) ke pojok kanan atas saat bermain di mobile
-     agar pojok kiri bawah & kanan bawah bersih untuk D-pad dan tombol aksi. */
+     dengan jarak tetap 6px agar rapi, tidak tumpang tindih, dan pojok bawah bersih untuk kontroler. */
   html.is-mobile body:has(#mapView[style*="block"], #interiorView[style*="block"]) #storyMenuBtn{
-    top:6px; bottom:auto; right:8px; min-height:32px; min-width:72px; padding:5px 10px; font-size:12px;
+    top:6px; bottom:auto; right:max(8px, env(safe-area-inset-right,8px));
+    height:32px; min-height:32px; min-width:72px; padding:0 10px; font-size:12px;
   }
   html.is-mobile body:has(#mapView[style*="block"], #interiorView[style*="block"]) #fullscreenBtn{
-    top:6px; bottom:auto; left:auto; right:88px; min-height:32px; min-width:36px; padding:5px 10px; font-size:12px;
+    top:6px; bottom:auto; left:auto; right:calc(max(8px, env(safe-area-inset-right,8px)) + 82px);
+    width:32px; min-width:32px; height:32px; min-height:32px; padding:0; font-size:15px;
   }
   html.is-mobile body:has(#mapView[style*="block"], #interiorView[style*="block"]) #themeBtn,
   html.is-mobile body:has(#mapView[style*="block"], #interiorView[style*="block"]) #themeBtn.stacked{
-    top:6px; bottom:auto; left:auto; right:166px; width:32px; height:32px; font-size:15px;
+    top:6px; bottom:auto; left:auto; right:calc(max(8px, env(safe-area-inset-right,8px)) + 120px);
+    width:32px; height:32px; font-size:15px;
   }
 
   /* Layar hacking di mobile landscape: susunan kiri-kanan ringkas agar muat tanpa gulir panjang. */
@@ -425,6 +439,26 @@
     html.is-mobile .controls2{margin-top:8px; gap:8px}
     html.is-mobile .ctrl-btn2{font-size:.82rem; padding:8px}
     html.is-mobile #hackStatus{font-size:.82rem; margin-top:6px}
+  }
+
+  /* Popup pilih mode (Story / Simulasi) di layar landscape pendek / mobile */
+  @media (max-height: 540px){
+    #modeOverlay{padding:10px 14px 10px 64px}
+    #modeCard{padding:14px 18px; border-radius:16px; border-width:2px}
+    #modeCard h2{font-size:1.15rem; margin-bottom:2px}
+    #modeCard p{font-size:.82rem; margin-bottom:10px}
+    #modeChoices{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+    #modeChoices > p, #modeContinueBtn{grid-column:1 / -1}
+    #modeCard .modeBtn{margin-top:0; padding:10px 12px; border-radius:12px; border-width:2px}
+    #modeCard .modeBtn b{font-size:1rem; margin-bottom:3px}
+    #modeCard .modeBtn small{font-size:.74rem; line-height:1.35}
+    #modeContinueBtn{padding:9px 12px; font-size:.82rem; font-weight:700; text-align:center}
+    #accountBar{margin-top:10px; padding-top:8px; font-size:.8rem}
+    #logoutBtn{padding:6px 12px; font-size:.78rem}
+    #nameStep label{font-size:.85rem; margin-bottom:8px}
+    #nameInput{padding:9px 12px; font-size:1rem}
+    #nameRow{margin-top:10px}
+    #nameRow button{padding:9px 10px; font-size:.88rem}
   }
 </style>
 </head>

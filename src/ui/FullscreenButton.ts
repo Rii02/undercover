@@ -52,8 +52,10 @@ export function mountFullscreenButton(): void {
   b.id = BTN_ID;
   b.type = 'button';
   const refresh = () => {
-    b.textContent = isFull() ? '✕ Keluar' : '⛶ Full';
+    const compact = document.documentElement.classList.contains('is-mobile');
+    b.textContent = isFull() ? (compact ? '✕' : '✕ Keluar') : (compact ? '⛶' : '⛶ Full');
     b.setAttribute('aria-label', isFull() ? 'Keluar dari layar penuh' : 'Layar penuh');
+    b.title = isFull() ? 'Keluar dari layar penuh' : 'Layar penuh';
   };
   b.onclick = () => { void toggle(); b.blur(); };   // blur: supaya Spasi/Enter di game tidak menekan tombol ini lagi
   document.addEventListener('fullscreenchange', refresh);
