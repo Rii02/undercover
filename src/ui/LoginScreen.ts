@@ -96,9 +96,8 @@ export function showLoginScreen(auth: AuthService, role: Role = 'murid'): Promis
     });
     const err = make('p', 'err'); err.setAttribute('role', 'alert'); err.setAttribute('aria-live', 'assertive');
     const go = make('button', 'go'); go.type = 'submit';
-    const where = make('p', 'where', `Penyimpanan: ${auth.storageLabel}.`);
 
-    form.append(title, sub, tabs, fieldsBox, showPw, err, go, where);
+    form.append(title, sub, tabs, fieldsBox, showPw, err, go);
     overlay.appendChild(form);
 
     const input = (id: string) => form.querySelector<HTMLInputElement>(`#f_${id}`);

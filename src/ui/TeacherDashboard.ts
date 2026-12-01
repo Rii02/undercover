@@ -107,9 +107,11 @@ export function showTeacherDashboard(o: TeacherDashboardOptions): void {
   header.append(titleBox, btns);
 
   const note = make('p', 'note');
-  note.textContent = o.scores.storageLabel.startsWith('Lokal')
-    ? `Penyimpanan: ${o.scores.storageLabel}. Rekap hanya memuat akun murid yang terdaftar di browser/perangkat ini; setelah terhubung ke database, rekap mencakup semua murid.`
-    : `Penyimpanan: ${o.scores.storageLabel}.`;
+  if (o.scores.storageLabel.startsWith('Lokal')) {
+    note.textContent = `Penyimpanan: ${o.scores.storageLabel}. Rekap hanya memuat akun murid yang terdaftar di browser/perangkat ini; setelah terhubung ke database, rekap mencakup semua murid.`;
+  } else {
+    note.hidden = true;
+  }
 
   const stats = make('div', 'stats');
 
