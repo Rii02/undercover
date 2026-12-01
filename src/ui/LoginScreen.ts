@@ -1,56 +1,147 @@
 /**
- * Layar masuk / daftar. Dua peran: Murid (masuk ke game) dan Guru (masuk ke rekap skor). Semua teks dari pengguna dipasang
- * lewat textContent/value, tidak pernah innerHTML. Warna memakai variabel tema di index.html (terang/gelap).
- *
- * Alur: showLoginScreen() menampilkan overlay penuh dan mengembalikan Promise yang selesai saat akun berhasil masuk/daftar.
+ * Layar masuk / daftar. Dua peran: Murid (masuk ke game) dan Guru (masuk ke rekap skor).
+ * Semua teks dari pengguna dipasang lewat textContent/value, tidak pernah innerHTML.
+ * Warna memakai variabel tema di index.html (terang/gelap).
  */
 import type { AuthService, Role, UserProfile } from '../auth/types';
+import { gateSvg } from './GateShapes';
 
 const STYLE_ID = 'loginStyle';
 const CSS = `
-#loginOverlay{position:fixed; inset:0; z-index:1050; overflow:auto; background:var(--bg); color:var(--text);
-  display:flex; align-items:flex-start; justify-content:center; padding:max(16px, env(safe-area-inset-top, 0px)) 16px 96px}
-#loginCard{width:100%; max-width:440px; margin:auto 0; background:var(--panel); border:3px solid var(--accent); border-radius:20px;
-  padding:clamp(20px,4vw,32px); box-shadow:0 14px 48px var(--shadow-lg)}
-#loginCard h1{margin:0 0 4px; font-size:clamp(1.4rem,3vw,1.8rem); line-height:1.2; text-align:center}
-#loginCard .loginSub{margin:0 0 18px; text-align:center; opacity:.75; font-size:.95rem}
-#loginCard .seg{display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:12px}
-#loginCard .seg label{display:block; position:relative}
-#loginCard .seg input{position:absolute; opacity:0; inset:0; width:100%; height:100%; margin:0; cursor:pointer}
-#loginCard .seg span{display:block; text-align:center; padding:10px 8px; border:2px solid var(--wire); border-radius:12px; font-weight:700; background:var(--bg)}
-#loginCard .seg input:checked + span{border-color:var(--accent); background:var(--accent); color:#2a1900}
-#loginCard .seg input:focus-visible + span{outline:3px solid var(--good); outline-offset:2px}
-#loginCard .tabs{display:grid; grid-template-columns:1fr 1fr; border-bottom:2px solid var(--off); margin-bottom:14px}
-#loginCard .tabs button{background:none; border:none; border-bottom:3px solid transparent; margin-bottom:-2px; padding:10px 4px; color:var(--text);
-  font:inherit; font-weight:700; opacity:.65; cursor:pointer}
-#loginCard .tabs button[aria-selected="true"]{opacity:1; border-bottom-color:var(--accent)}
-#loginCard .tabs button:focus-visible{outline:3px solid var(--good); outline-offset:-3px; border-radius:6px}
-#loginCard .fld{margin-bottom:12px}
-#loginCard .fld label{display:block; font-weight:700; font-size:.9rem; margin-bottom:4px}
-#loginCard .fld small{display:block; opacity:.7; font-size:.8rem; margin-top:3px}
-#loginCard .fld input{width:100%; padding:11px 12px; border-radius:10px; border:2px solid var(--wire); background:var(--bg); color:var(--text); font:inherit}
-#loginCard .fld input:focus-visible{outline:3px solid var(--good); outline-offset:1px; border-color:var(--accent)}
-#loginCard .fld input[aria-invalid="true"]{border-color:var(--bad)}
-#loginCard .showpw{display:flex; align-items:center; gap:8px; font-size:.88rem; margin:-2px 0 12px; cursor:pointer}
-#loginCard .err{min-height:1.4em; margin:0 0 10px; color:var(--bad-text); font-weight:700; font-size:.92rem}
-#loginCard .go{width:100%; padding:13px; border:none; border-radius:12px; background:var(--good); color:#08251c; font:inherit; font-weight:800; font-size:1.05rem; cursor:pointer}
-#loginCard .go:disabled{opacity:.6; cursor:progress}
-#loginCard .go:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
-#loginCard .where{margin:14px 0 0; text-align:center; font-size:.8rem; opacity:.7}
+#loginOverlay{
+  position:fixed; inset:0; z-index:1050; overflow:auto;
+  background:var(--bg); color:var(--text);
+  background-image:
+    linear-gradient(to right, rgba(128,145,175,.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(128,145,175,.07) 1px, transparent 1px);
+  background-size:28px 28px;
+  display:flex; justify-content:center;
+  padding:max(16px, env(safe-area-inset-top, 0px)) 16px max(72px, env(safe-area-inset-bottom, 16px));
+}
+#loginCard{
+  width:100%; max-width:760px; margin:auto;
+  background:var(--panel); border:2px solid var(--wire); border-radius:16px;
+  box-shadow:0 18px 50px var(--shadow-lg);
+  display:grid; grid-template-columns:minmax(220px, .9fr) 1.25fr;
+  overflow:hidden;
+}
+#loginBrand{
+  background:var(--bg); border-right:2px solid var(--off);
+  padding:clamp(20px, 3vw, 30px);
+  display:flex; flex-direction:column; justify-content:space-between; gap:18px;
+}
+#loginBrand .brand-tag{
+  display:inline-block; align-self:center;
+  font-family:'Courier New', monospace; font-size:.72rem; font-weight:700; letter-spacing:.1em;
+  padding:4px 9px; border-radius:6px;
+  border:1px solid var(--accent); color:var(--accent-text);
+  text-transform:uppercase;
+}
+#loginBrand .brand-hero{
+  display:flex; flex-direction:column; align-items:center; text-align:center; gap:12px;
+}
+#loginBrand .brand-sprite{
+  width:72px; height:72px; border-radius:12px;
+  background:var(--panel); border:2px solid var(--accent);
+  display:flex; align-items:center; justify-content:center;
+  overflow:hidden; box-shadow:0 4px 14px rgba(0,0,0,.25);
+}
+#loginBrand .brand-sprite-img{
+  width:100%; height:100%; object-fit:cover; display:block;
+}
+#loginBrand h1{
+  margin:0; font-size:clamp(1.45rem, 2.4vw, 1.85rem); line-height:1.15; letter-spacing:-.01em;
+}
+#loginBrand .brand-desc{
+  margin:0; font-size:.88rem; line-height:1.5; opacity:.78;
+}
+#loginBrand .brand-gates{
+  display:flex; align-items:center; justify-content:center; gap:10px; padding-top:12px; border-top:1px solid var(--off);
+  opacity:.75;
+}
+#loginBrand .brand-gates svg{ width:42px; height:auto; display:block; }
+
+#loginFormPane{
+  padding:clamp(20px, 3vw, 30px);
+  display:flex; flex-direction:column; justify-content:center;
+}
+#loginFormPane .loginSub{ margin:0 0 14px; opacity:.78; font-size:.9rem; }
+#loginFormPane .tabs{
+  display:grid; grid-template-columns:1fr 1fr; gap:6px;
+  padding:4px; border-radius:10px; background:var(--bg); border:1px solid var(--off);
+  margin-bottom:16px;
+}
+#loginFormPane .tabs button{
+  background:none; border:none; border-radius:7px; padding:9px 8px;
+  color:var(--text); font:inherit; font-weight:700; font-size:.9rem;
+  opacity:.68; cursor:pointer; transition:background .15s, color .15s, opacity .15s;
+}
+#loginFormPane .tabs button[aria-selected="true"]{
+  opacity:1; background:var(--accent); color:#2a1900;
+}
+#loginFormPane .tabs button:focus-visible{ outline:3px solid var(--good); outline-offset:1px; }
+#loginFormPane .fld{ margin-bottom:11px; }
+#loginFormPane .fld label{ display:block; font-weight:700; font-size:.84rem; margin-bottom:4px; }
+#loginFormPane .fld small{ display:block; opacity:.7; font-size:.76rem; margin-top:3px; }
+#loginFormPane .fld input{
+  width:100%; padding:10px 12px; border-radius:9px;
+  border:2px solid var(--wire); background:var(--bg); color:var(--text); font:inherit; font-size:.94rem;
+  transition:border-color .15s;
+}
+#loginFormPane .fld input:focus-visible{ outline:none; border-color:var(--accent); }
+#loginFormPane .fld input[aria-invalid="true"]{ border-color:var(--bad); }
+#loginFormPane .showpw{ display:inline-flex; align-items:center; gap:8px; font-size:.84rem; margin:0 0 12px; cursor:pointer; opacity:.85; }
+#loginFormPane .err{ min-height:1.3em; margin:0 0 10px; color:var(--bad-text); font-weight:700; font-size:.86rem; }
+#loginFormPane .go{
+  width:100%; padding:12px; border:none; border-radius:10px;
+  background:var(--good); color:#08251c; font:inherit; font-weight:800; font-size:1rem;
+  cursor:pointer; transition:transform .08s, filter .15s;
+}
+#loginFormPane .go:hover:not(:disabled){ filter:brightness(1.06); }
+#loginFormPane .go:active:not(:disabled){ transform:translateY(1px); }
+#loginFormPane .go:disabled{ opacity:.6; cursor:progress; }
+#loginFormPane .go:focus-visible{ outline:3px solid var(--accent); outline-offset:2px; }
+
+@media (max-width: 640px){
+  #loginCard{ grid-template-columns:1fr; max-width:420px; }
+  #loginBrand{ border-right:none; border-bottom:2px solid var(--off); padding:18px 20px; gap:10px; }
+  #loginBrand .brand-tag{ align-self:flex-start; }
+  #loginBrand .brand-hero{ flex-direction:row; align-items:center; text-align:left; }
+  #loginBrand .brand-sprite{ width:56px; height:56px; flex:none; }
+  #loginBrand .brand-gates{ display:none; }
+}
+@media (max-height: 500px){
+  #loginOverlay{ padding:10px 14px 62px; }
+  #loginBrand{ padding:16px 18px; gap:10px; }
+  #loginBrand .brand-sprite{ width:54px; height:54px; }
+  #loginBrand .brand-gates{ display:none; }
+  #loginFormPane{ padding:16px 20px; }
+  #loginFormPane .fld{ margin-bottom:8px; }
+  #loginFormPane .fld input{ padding:8px 10px; }
+  #loginFormPane .tabs{ margin-bottom:10px; }
+}
 `;
 
 type Mode = 'masuk' | 'daftar';
 
-interface Field { id: string; label: string; type: 'text' | 'password'; autocomplete: string; placeholder?: string; maxLength?: number; help?: string }
+interface Field {
+  id: string;
+  label: string;
+  type: 'text' | 'password';
+  autocomplete: string;
+  placeholder?: string;
+  maxLength?: number;
+  help?: string;
+}
 
 function fieldsFor(role: Role, mode: Mode): Field[] {
-  const user: Field = { id: 'username', label: 'Username', type: 'text', autocomplete: 'username', placeholder: 'mis. budi_01', maxLength: 20 };
+  const user: Field = { id: 'username', label: 'Username', type: 'text', autocomplete: 'username', placeholder: 'mr. budi', maxLength: 20 };
   if (mode === 'masuk') return [user, { id: 'password', label: 'Sandi', type: 'password', autocomplete: 'current-password', maxLength: 64 }];
   const nama: Field = { id: 'nama', label: 'Nama lengkap', type: 'text', autocomplete: 'name', placeholder: 'mis. Budi Santoso', maxLength: 40 };
   const pw: Field = { id: 'password', label: 'Sandi', type: 'password', autocomplete: 'new-password', maxLength: 64, help: 'Minimal 6 karakter.' };
   const pw2: Field = { id: 'password2', label: 'Ulangi sandi', type: 'password', autocomplete: 'new-password', maxLength: 64 };
   if (role === 'murid') {
-    return [nama, { id: 'kelas', label: 'Kelas (boleh dikosongkan)', type: 'text', autocomplete: 'off', placeholder: 'mis. X-1', maxLength: 12 },
+    return [nama, { id: 'kelas', label: 'Kelas', type: 'text', autocomplete: 'off', placeholder: 'mis. X-1', maxLength: 12 },
       { ...user, help: '3–20 karakter: huruf kecil, angka, titik, atau garis bawah.' }, pw, pw2];
   }
   return [nama, { ...user, help: '3–20 karakter: huruf kecil, angka, titik, atau garis bawah.' }, pw, pw2];
@@ -61,6 +152,15 @@ function make<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?
   if (cls) e.className = cls;
   if (text !== undefined) e.textContent = text;
   return e;
+}
+
+function buildIconBadge(): HTMLDivElement {
+  const wrap = make('div', 'brand-sprite');
+  const img = make('img', 'brand-sprite-img');
+  img.src = '/icons/icon-192.png';
+  img.alt = 'Ikon Undercover';
+  wrap.appendChild(img);
+  return wrap;
 }
 
 export function showLoginScreen(auth: AuthService, role: Role = 'murid'): Promise<UserProfile> {
@@ -74,12 +174,31 @@ export function showLoginScreen(auth: AuthService, role: Role = 'murid'): Promis
 
     const overlay = make('div'); overlay.id = 'loginOverlay';
     overlay.setAttribute('role', 'dialog'); overlay.setAttribute('aria-modal', 'true'); overlay.setAttribute('aria-labelledby', 'loginTitle');
-    const form = make('form'); form.id = 'loginCard'; form.noValidate = true;
+    const card = make('div'); card.id = 'loginCard';
 
-    const title = make('h1', undefined, role === 'guru' ? 'Undercover — Portal Guru' : 'Undercover'); title.id = 'loginTitle';
+    // ---- Panel kiri: identitas game
+    const brand = make('aside'); brand.id = 'loginBrand';
+    const tag = make('span', 'brand-tag', role === 'guru' ? 'PORTAL GURU' : 'MISI PENYAMARAN');
+    const hero = make('div', 'brand-hero');
+    const title = make('h1', undefined, role === 'guru' ? 'Undercover' : 'Undercover'); title.id = 'loginTitle';
+    const desc = make('p', 'brand-desc', role === 'guru'
+      ? 'Pantau progres chapter dan rekap skor gerbang logika seluruh siswa.'
+      : 'Kasus Kejahatan Siber — menyamar, amati target, dan pecahkan rangkaian gerbang logika.');
+    hero.append(buildIconBadge(), title, desc);
+
+    const gates = make('div', 'brand-gates');
+    gates.setAttribute('aria-hidden', 'true');
+    (['AND', 'XOR', 'NOT'] as const).forEach(g => {
+      const slot = make('span');
+      slot.innerHTML = gateSvg(g, { fill: 'var(--off)', bubbleFill: 'var(--panel)' });
+      gates.appendChild(slot);
+    });
+    brand.append(tag, hero, gates);
+
+    // ---- Panel kanan: form masuk / daftar
+    const form = make('form'); form.id = 'loginFormPane'; form.noValidate = true;
     const sub = make('p', 'loginSub');
 
-    // ---- tab masuk/daftar (tanpa pemilihan peran: halaman utama = murid, /guru = guru)
     const tabs = make('div', 'tabs'); tabs.setAttribute('role', 'tablist');
     const tabBtn: Record<Mode, HTMLButtonElement> = {} as Record<Mode, HTMLButtonElement>;
     (['masuk', 'daftar'] as Mode[]).forEach(m => {
@@ -97,8 +216,9 @@ export function showLoginScreen(auth: AuthService, role: Role = 'murid'): Promis
     const err = make('p', 'err'); err.setAttribute('role', 'alert'); err.setAttribute('aria-live', 'assertive');
     const go = make('button', 'go'); go.type = 'submit';
 
-    form.append(title, sub, tabs, fieldsBox, showPw, err, go);
-    overlay.appendChild(form);
+    form.append(sub, tabs, fieldsBox, showPw, err, go);
+    card.append(brand, form);
+    overlay.appendChild(card);
 
     const input = (id: string) => form.querySelector<HTMLInputElement>(`#f_${id}`);
     const val = (id: string) => input(id)?.value ?? '';
@@ -111,7 +231,7 @@ export function showLoginScreen(auth: AuthService, role: Role = 'murid'): Promis
 
     function render(): void {
       sub.textContent = mode === 'masuk'
-        ? (role === 'murid' ? 'Masuk untuk bermain.' : 'Masuk untuk melihat rekap skor siswa.')
+        ? (role === 'murid' ? 'Masuk ke akun untuk melanjutkan misi.' : 'Masuk untuk melihat rekap skor siswa.')
         : (role === 'murid' ? 'Buat akun murid baru.' : 'Buat akun guru baru.');
       (['masuk', 'daftar'] as Mode[]).forEach(m => tabBtn[m].setAttribute('aria-selected', String(m === mode)));
       go.textContent = mode === 'masuk' ? 'Masuk' : 'Daftar dan masuk';
