@@ -34,7 +34,7 @@ const TITLE = ['MISSION', 'COMPLETE'];
 const SPARK_COLORS = ['#3dff6a', '#f5a623', '#00d9a3', '#ffe066', '#ffffff'];
 
 const CSS = `
-.mc-overlay{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;
+.mc-overlay{position:fixed;inset:0;z-index:9999;display:flex;justify-content:center;
   background:radial-gradient(ellipse at center,rgba(8,20,16,.94) 0%,rgba(2,6,10,.98) 70%);
   font-family:monospace;color:#eef2f7;overflow-x:hidden;overflow-y:auto;padding:env(safe-area-inset-top,8px) env(safe-area-inset-right,8px) env(safe-area-inset-bottom,8px) env(safe-area-inset-left,8px);animation:mc-fade-in .45s ease-out both}
 .mc-overlay.mc-out{animation:mc-fade-out .35s ease-in both}
@@ -43,7 +43,7 @@ const CSS = `
   background:repeating-conic-gradient(from 0deg,rgba(61,255,106,.10) 0deg 8deg,rgba(0,0,0,0) 8deg 24deg);
   -webkit-mask-image:radial-gradient(circle,#000 0%,transparent 55%);mask-image:radial-gradient(circle,#000 0%,transparent 55%);
   opacity:0;animation:mc-rays-in 1s ease-out .3s both,mc-spin 40s linear infinite}
-.mc-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;padding:24px;text-align:center;max-width:92vw}
+.mc-card{position:relative;margin:auto;display:flex;flex-direction:column;align-items:center;gap:14px;padding:24px;text-align:center;max-width:92vw}
 .mc-badge{width:84px;height:84px;border-radius:50%;border:3px solid #3dff6a;display:flex;align-items:center;justify-content:center;
   background:rgba(13,43,22,.9);box-shadow:0 0 0 0 rgba(61,255,106,.6);
   transform:scale(0);animation:mc-pop .6s cubic-bezier(.2,1.6,.4,1) .35s both,mc-pulse 2s ease-out 1.2s infinite}
@@ -119,30 +119,32 @@ const CSS = `
   .mc-letter,.mc-sub,.mc-stars span,.mc-score,.mc-btn{opacity:1;transform:none}.mc-line{width:min(320px,70vw)}
 }
 @media (max-height:560px){
-  .mc-card{gap:6px;padding:10px 16px}
-  .mc-badge{width:48px;height:48px}
-  .mc-badge svg{width:26px;height:26px}
-  .mc-word{font-size:clamp(20px,6.2dvh,36px)}
+  .mc-card{gap:6px;padding:8px 16px}
+  .mc-badge{width:44px;height:44px}
+  .mc-badge svg{width:24px;height:24px}
+  .mc-title{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:12px}
+  .mc-word{font-size:clamp(20px,5.5dvh,30px)}
+  .mc-line{height:2px}
   .mc-sub{font-size:11px}
-  .mc-stars{font-size:18px;gap:6px}
-  .mc-score{padding:6px 16px;gap:1px}
+  .mc-stars{font-size:17px;gap:6px}
+  .mc-score{padding:5px 16px;gap:1px}
   .mc-score-name{font-size:12px}
-  .mc-score-label{font-size:10px}
-  .mc-score-num{font-size:clamp(22px,6.5dvh,32px)}
-  .mc-btn{margin-top:2px;padding:8px 20px;font-size:13px}
+  .mc-score-label{font-size:9px}
+  .mc-score-num{font-size:clamp(22px,6dvh,28px)}
+  .mc-btn{margin-top:2px;padding:8px 22px;font-size:13px}
   .ct-card{gap:6px;padding:12px}
   .ct-num{font-size:clamp(26px,9dvh,44px)}
   .ct-title{font-size:clamp(13px,4dvh,18px)}
 }
 @media (max-height:400px){
-  .mc-card{gap:4px;padding:8px 14px}
-  .mc-badge{width:40px;height:40px}
-  .mc-badge svg{width:22px;height:22px}
-  .mc-word{font-size:clamp(18px,5.5dvh,26px)}
+  .mc-card{gap:4px;padding:6px 12px}
+  .mc-badge{width:38px;height:38px}
+  .mc-badge svg{width:20px;height:20px}
+  .mc-word{font-size:clamp(18px,5.2dvh,24px)}
   .mc-stars{font-size:15px}
   .mc-score{padding:4px 14px}
-  .mc-score-num{font-size:22px}
-  .mc-btn{padding:7px 18px;font-size:12px}
+  .mc-score-num{font-size:21px}
+  .mc-btn{padding:6px 18px;font-size:12px}
 }`;
 
 function injectStyle(): void {
