@@ -95,13 +95,13 @@ export function showTeacherDashboard(o: TeacherDashboardOptions): void {
   // ---- header
   const header = make('header');
   const titleBox = make('div');
-  titleBox.append(make('h1', undefined, '📊 Rekap Skor Siswa'), make('p', 'who', `Masuk sebagai ${o.user.nama} (guru)`));
+  titleBox.append(make('h1', undefined, 'Rekap Skor Siswa'), make('p', 'who', `Masuk sebagai ${o.user.nama} (guru)`));
   const btns = make('div', 'btns');
   const bTheme = make('button', 'btn'); bTheme.type = 'button';
-  const refreshTheme = () => { const dark = currentTheme() === 'dark'; bTheme.textContent = dark ? '☀️ Tema terang' : '🌙 Tema gelap'; };
+  const refreshTheme = () => { const dark = currentTheme() === 'dark'; bTheme.textContent = dark ? 'Tema Terang' : 'Tema Gelap'; };
   refreshTheme();
-  const bReload = make('button', 'btn', '↻ Muat ulang'); bReload.type = 'button';
-  const bCsv = make('button', 'btn primary', '⬇ Ekspor CSV'); bCsv.type = 'button'; bCsv.title = 'Mengekspor baris yang sedang tampil (sesuai filter dan urutan)';
+  const bReload = make('button', 'btn', 'Muat ulang'); bReload.type = 'button';
+  const bCsv = make('button', 'btn primary', 'Ekspor CSV'); bCsv.type = 'button'; bCsv.title = 'Mengekspor baris yang sedang tampil (sesuai filter dan urutan)';
   const bOut = make('button', 'btn', 'Keluar'); bOut.type = 'button';
   btns.append(bTheme, bReload, bCsv, bOut);
   header.append(titleBox, btns);

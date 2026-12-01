@@ -7,7 +7,7 @@ export type Direction = 'up' | 'down' | 'left' | 'right';
 
 export const SLOTS: TimeSlot[] = ['Pagi', 'Siang', 'Sore', 'Malam'];
 export const SLOT_ICON: Record<TimeSlot, string> = {
-  Pagi: '🌅', Siang: '☀️', Sore: '🌇', Malam: '🌙'
+  Pagi: '', Siang: '', Sore: '', Malam: ''
 };
 
 export const TIME_INTERVAL_MS = 25_000;

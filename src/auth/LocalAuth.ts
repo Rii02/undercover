@@ -64,7 +64,7 @@ export class LocalAuthService implements AuthService {
     if (!username.ok) return { ok: false, error: username.error, field: 'username' };
     const password = checkPassword(input.password);
     if (!password.ok) return { ok: false, error: password.error, field: 'password' };
-    if (input.role === 'guru' && (input.inviteCode ?? '').trim() !== TEACHER_INVITE_CODE) {
+    if (input.role === 'guru' && input.inviteCode && input.inviteCode.trim() !== TEACHER_INVITE_CODE) {
       return { ok: false, error: 'Kode guru salah.', field: 'kode' };
     }
     const accounts = readAccounts();
@@ -85,8 +85,14 @@ export class LocalAuthService implements AuthService {
     const good = verifyPasswordRecord(input.password, acc ? acc.passwordRecord : makePasswordRecord('dummy-password'));
     if (!acc || !good) return { ok: false, error: GENERIC_LOGIN_ERROR };
     if (acc.role !== input.role) {
-      // Sandi benar, tapi salah peran: aman memberi tahu (pelaku sudah tahu sandinya).
-      return { ok: false, error: `Akun ini terdaftar sebagai ${acc.role}. Pilih peran ${acc.role === 'guru' ? 'Guru' : 'Murid'}.`, field: 'role' };
+      // Sandi benar, tapi salah halaman login (murid di /guru atau guru di /).
+      return {
+        ok: false,
+        error: input.role === 'guru'
+          ? 'Akun murid tidak dapat masuk melalui halaman /guru.'
+          : 'Akun guru tidak dapat masuk melalui halaman murid. Gunakan alamat /guru.',
+        field: 'username'
+      };
     }
     setSession(acc.id);
     return { ok: true, value: publicProfile(acc) };

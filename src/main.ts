@@ -12,7 +12,7 @@ import { showLoginScreen } from './ui/LoginScreen';
 import { showTeacherDashboard } from './ui/TeacherDashboard';
 import { auth, scoreRepo } from './auth/services';
 import { attachProgressSync } from './auth/progress';
-import type { UserProfile } from './auth/types';
+import type { Role, UserProfile } from './auth/types';
 
 /** Keluar akun: hapus sesi lalu muat ulang halaman (membersihkan seluruh state game di memori). */
 async function logout(): Promise<void> {
@@ -26,7 +26,7 @@ function mountAccountBar(user: UserProfile): void {
   const label = document.getElementById('accountLabel');
   const btn = document.getElementById('logoutBtn');
   if (!bar || !label || !btn) return;
-  label.textContent = `👤 ${user.nama}${user.kelas ? ` · ${user.kelas}` : ''}`;
+  label.textContent = `${user.nama}${user.kelas ? ` · ${user.kelas}` : ''}`;
   btn.addEventListener('click', () => { void logout(); });
   bar.hidden = false;
 }
@@ -58,12 +58,32 @@ function startGame(user: UserProfile): void {
   mountAccountBar(user);
 }
 
+/** Halaman utama (`/`) khusus murid; `/guru` khusus guru (tanpa pemilihan peran). */
+function currentPageRole(): Role {
+  const p = window.location.pathname.replace(/\/+$/, '');
+  return p === '/guru' ? 'guru' : 'murid';
+}
+
+function registerServiceWorker(): void {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => { /* abaikan di lingkungan tanpa SW */ });
+  }
+}
+
 async function bootstrap(): Promise<void> {
+  registerServiceWorker();
   // Tombol layar penuh dan tema tersedia di semua layar, termasuk layar login.
   mountFullscreenButton();
   mountThemeToggle();
 
-  const user = (await auth.currentUser()) ?? (await showLoginScreen(auth));
+  const pageRole = currentPageRole();
+  let user = await auth.currentUser();
+  if (user && user.role !== pageRole) {
+    await auth.logout();
+    user = null;
+  }
+  if (!user) user = await showLoginScreen(auth, pageRole);
+
   if (user.role === 'guru') {
     // Guru: hanya rekap skor, game (Phaser) tidak dimuat sama sekali.
     showTeacherDashboard({ user, auth, scores: scoreRepo, onLogout: () => { void logout(); } });

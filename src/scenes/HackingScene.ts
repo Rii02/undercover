@@ -33,7 +33,7 @@ const SIM_LEVEL: HackLevel = { level: 0, title: 'Simulasi', description: 'Mode b
 const SIM_PUZZLE: HackPuzzle = { label: 'Bebas', minGates: 0, target: {}, lampText: ['Y=0', 'Y=1'] };
 
 /** Catatan yang selalu tampil di terminal: puzzle = simulasi edukatif, bukan klaim bahwa gerbang logika dipakai langsung untuk meretas. */
-const SIM_NOTE = 'ℹ️ Simulasi edukatif: ini rangkaian logika untuk belajar, bukan representasi lengkap sistem elektronik atau keamanan komersial. '
+const SIM_NOTE = 'Catatan: ini rangkaian logika edukatif untuk belajar, bukan representasi lengkap sistem elektronik atau keamanan komersial. '
   + 'Gerbang logika tidak dipakai langsung untuk meretas.';
 
 type Port = { x: number; y: number; type: 'in' | 'out' };
@@ -410,7 +410,7 @@ export class HackingScene extends Phaser.Scene {
     show('simRow', this.sim); show('simMenuRow', this.sim);
     (document.getElementById('checkBtn')!.parentElement as HTMLElement).style.display = this.sim ? 'none' : 'flex';
     const h2 = document.querySelector('#hackView h2');
-    if (h2) h2.textContent = this.sim ? '🔧 SIMULASI GERBANG LOGIKA' : '💻 TERMINAL AKSES — PANEL KONTROL PERANGKAT';
+    if (h2) h2.textContent = this.sim ? 'SIMULASI GERBANG LOGIKA' : 'TERMINAL AKSES — PANEL KONTROL PERANGKAT';
     document.querySelectorAll('#hackView > .termline:not(#hackHintLine)').forEach(el => {
       (el as HTMLElement).style.display = this.sim ? 'none' : '';
     });
@@ -470,10 +470,10 @@ export class HackingScene extends Phaser.Scene {
       if (!this.sim) {
         const before = this.state.score;
         const after = this.state.recordWrongExecution();
-        scoreNote = before > after ? `<br>⚠️ Skor −${SCORE_PENALTY}: ${before} → ${after}` : `<br>⚠️ Skor tetap ${after} (sudah di batas minimum)`;
+        scoreNote = before > after ? `<br>Skor −${SCORE_PENALTY}: ${before} → ${after}` : `<br>Skor tetap ${after} (sudah di batas minimum)`;
         this.updateScoreLine();
       }
-      status.innerHTML = '❌ ' + esc(this.state.chapter.hackFailText) + scoreNote;
+      status.innerHTML = '[GAGAL] ' + esc(this.state.chapter.hackFailText) + scoreNote;
       status.style.color = 'var(--term-err)';
       return;
     }
@@ -481,7 +481,7 @@ export class HackingScene extends Phaser.Scene {
     status.style.color = 'var(--term-text)';
     if (this.stepIdx < this.steps.length - 1) {
       // Masih ada puzzle berikutnya di level ini (mis. level 1: AND lalu OR; level 5: XOR, NAND, NOR).
-      status.innerHTML = `✅ Benar! Lanjut ke soal berikutnya...`;
+      status.innerHTML = `[OK] Benar! Lanjut ke soal berikutnya...`;
       this.locked = true; checkBtn.disabled = true;
       this.time.delayedCall(1400, () => {
         this.stepIdx++;
@@ -492,7 +492,7 @@ export class HackingScene extends Phaser.Scene {
     }
 
     const ch = this.state.chapter;
-    status.innerHTML = `✅ ${esc(ch.hackSuccessText)}<br><br>&gt; Membuka folder bukti...`;
+    status.innerHTML = `[OK] ${esc(ch.hackSuccessText)}<br><br>&gt; Membuka folder bukti...`;
     this.state.caseSolved = true;
     this.locked = true;
     document.getElementById('cancelRow')!.style.display = 'none';
@@ -578,7 +578,7 @@ export class HackingScene extends Phaser.Scene {
     this.teardown();
     document.getElementById('interiorView')!.style.display = 'none';
     document.getElementById('mapView')!.style.display = 'block';
-    Hud.setToast('💻 Bukti berhasil diambil. Sekarang temui Bos untuk melapor.', '#00d9a3');
+    Hud.setToast('Bukti berhasil diambil. Sekarang temui Bos untuk melapor.', '#00d9a3');
     this.scene.stop();
     this.scene.stop('Interior');
     this.scene.resume('Map');

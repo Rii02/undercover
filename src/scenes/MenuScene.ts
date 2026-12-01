@@ -36,7 +36,7 @@ export class MenuScene extends Phaser.Scene {
       const ch = state.chapter;
       const cont = storyBtn.cloneNode(false) as HTMLButtonElement;
       cont.id = 'modeContinueBtn';
-      cont.textContent = `▶ Lanjutkan Story${state.playerName ? ` — ${state.playerName}` : ''} · Skor ${state.score} (Chapter ${ch.id})`;
+      cont.textContent = `Lanjutkan Story${state.playerName ? ` — ${state.playerName}` : ''} · Skor ${state.score} (Chapter ${ch.id})`;
       cont.onclick = () => {
         if (starting) return;
         starting = true;

@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
-import { GameState, dist, dirFromDelta, Direction, TIME_INTERVAL_MS, SCORE_START, SLOT_ICON } from '../state/GameState';
+import { GameState, dist, dirFromDelta, Direction, TimeSlot, TIME_INTERVAL_MS, SCORE_START, SLOT_ICON } from '../state/GameState';
 import { NpcConfig, NpcLine, DialogueLine, AMBIENT_NPCS, CHAPTERS } from '../state/Chapters';
 import { Hud, playerSpeakerLabel } from '../state/Hud';
-import { charFrame, CHAR_SCALE_MAP, CHAR_HEIGHT_MAP } from '../state/Sprites';
+import { charFrame, CHAR_SCALE_MAP, CART_SCALE_MAP, CHAR_HEIGHT_MAP } from '../state/Sprites';
 import { showMissionComplete, showChapterTransition } from '../ui/MissionComplete';
 import { mountStoryMenuButton } from '../ui/StoryMenu';
 
@@ -40,12 +40,15 @@ const SPAWN = { x: 0, y: 0 };
 /** Jumlah warga acak (ambient) per chapter kalau chapter tidak menentukan sendiri. */
 const AMBIENT_COUNT = 5;
 
-/** Jarak horizontal pusat gerobak dari avatar (px dunia). */
-const CART_OFFSET_X = 20 * CHAR_SCALE_MAP;
+/** Jarak horizontal & vertikal pusat gerobak dari avatar (px dunia). */
+const CART_OFFSET_X = 20 * CART_SCALE_MAP;
+const CART_OFFSET_Y = 16;
 /** Gerobak yang sudah ditaruh bisa diambil lagi kalau avatar lebih dekat dari ini. */
 const CART_PICKUP_RADIUS = 56;
 /** Syarat masuk rumah target: gerobak sudah ditaruh DAN avatar sudah menjauh sekurang-kurangnya sejauh ini darinya. */
 const CART_LEAVE_DIST = 90;
+/** Jarak maksimal pemain dari gerobak agar NPC bisa membeli bakso. */
+const CART_SELL_RADIUS = 72;
 
 interface Pt { x: number; y: number }
 
@@ -103,6 +106,10 @@ export class MapScene extends Phaser.Scene {
   private owner!: Person & { visible: boolean };
   private boss!: { sprite: Phaser.GameObjects.Sprite; phone: Phaser.GameObjects.Text; label: Phaser.GameObjects.Text; alert: Phaser.GameObjects.Text };
   private houseOverlay!: Phaser.GameObjects.Rectangle;
+  /** Overlay suasana waktu (Pagi/Siang/Sore/Malam) di atas peta & karakter, di bawah bar kecurigaan. */
+  private timeOverlay!: Phaser.GameObjects.Rectangle;
+  private timeTween?: Phaser.Tweens.Tween;
+  private timeAtmosphere = { r: 0, g: 0, b: 0, a: 0 };
   /** Bar kecurigaan di atas rumah target (dunia peta, bukan HUD): digambar ulang hanya saat nilainya berubah. */
   private susGfx!: Phaser.GameObjects.Graphics;
   private susIcon!: Phaser.GameObjects.Text;
@@ -112,6 +119,8 @@ export class MapScene extends Phaser.Scene {
   private susDrawn = -1;                // nilai yang terakhir digambar (-1 = perlu gambar ulang)
   private susDrawX = 0; private susDrawY = 0;   // posisi tampil terakhir (bisa digeser agar tetap di dalam layar)
   private tilemap: Phaser.Tilemaps.Tilemap | null = null;
+  private hdBgImg: Phaser.GameObjects.Image | null = null;
+  private hdExtraImg: Phaser.GameObjects.Image | null = null;
   /** Layer bangunan/pohon — tile yg terisi di sini dianggap tembok (tidak bisa dilewati avatar). */
   private infraLayer: Phaser.Tilemaps.TilemapLayer | null = null;
   /** Posisi awal NPC dari layer 'Objek' (key: 'npc_<nama>' huruf kecil, spasi jadi '_'). */
@@ -127,7 +136,9 @@ export class MapScene extends Phaser.Scene {
   /** Gerobak sedang ditaruh di tanah (true) atau didorong avatar (false). */
   private cartPlaced = false;
   private cartSpot: Pt = { x: 0, y: 0 };
-  private cartFlip = false;
+  private cartFacing: Direction = 'right';
+  private cartPlacedFacing: Direction = 'right';
+  private qSound: HTMLAudioElement | null = null;
   private cartBtn: HTMLButtonElement | null = null;
   private lastDoorHintAt = 0;
   // Kalibrasi pintu (hanya aktif dgn ?debug=1)
@@ -165,7 +176,7 @@ export class MapScene extends Phaser.Scene {
     // Scene ini bisa dimulai ulang (tamat -> Menu -> Story lagi). Phaser memakai ulang instance yang sama,
     // jadi field class TIDAK diinisialisasi ulang — reset manual di sini supaya tidak membawa sisa permainan lama.
     this.tilemap = null; this.infraLayer = null; this.npcSpots = {}; this.npcs = [];
-    this.cartPlaced = false; this.cartFlip = false; this.cartSpot = { x: 0, y: 0 };
+    this.cartPlaced = false; this.cartFacing = 'right'; this.cartPlacedFacing = 'right'; this.cartSpot = { x: 0, y: 0 };
     this.dialogueOpen = false; this.dialogueNpc = null;
     this.storyActive = false; this.storyLines = []; this.storyIndex = 0; this.storyOnDone = null;
     this.overlayOpen = false; this.keys = {}; this.lastDoorHintAt = 0;
@@ -194,6 +205,8 @@ export class MapScene extends Phaser.Scene {
     this.cameras.main.setBounds(0, 0, WORLD_W, WORLD_H);
     this.fitViewToContainer();           // hitung ulang zoom dgn ukuran dunia yg sebenarnya
     this.buildHouse();
+    this.timeOverlay = this.add.rectangle(0, 0, WORLD_W, WORLD_H, 0x000000, 0).setOrigin(0, 0).setDepth(9);
+    this.updateTimeAtmosphere(true);
     this.buildBoss();
 
     this.avatar = this.makePerson('A', 'Kamu', SPAWN.x, SPAWN.y, 3, false, []);
@@ -202,8 +215,8 @@ export class MapScene extends Phaser.Scene {
     this.cameras.main.setRoundPixels(true);   // cegah getar/seam tile saat kamera bergeser (zoom pecahan)
     this.cameras.main.startFollow(this.avatar.sprite, true, 1, 1);
     // Gerobak bakso (sprite beranimasi). Gagang di sisi kiri gambar -> gerobak di kanan avatar; saat menghadap kiri di-flip ke kiri.
-    this.cart = this.add.sprite(0, 0, 'gerobak', 0).setOrigin(0.5, 1).setScale(CHAR_SCALE_MAP).setDepth(3);
-    this.cart.play('gerobak_idle');
+    this.cart = this.add.sprite(0, 0, 'gerobak', 0).setOrigin(0.5, 1).setScale(CART_SCALE_MAP).setDepth(3);
+    this.cart.play('gerobak_side');
 
     this.spawnNpcsFromChapter();
     this.owner = { ...this.makePerson('E', this.state.chapter.suspectName, DOOR_SPOT.x, DOOR_SPOT.y, 1.4, true, []), visible: false };
@@ -306,6 +319,10 @@ export class MapScene extends Phaser.Scene {
     this.tilemap?.destroy();   // juga menghancurkan semua layer-nya
     this.tilemap = null;
     this.infraLayer = null;
+    this.hdBgImg?.destroy();
+    this.hdBgImg = null;
+    this.hdExtraImg?.destroy();
+    this.hdExtraImg = null;
 
     const cfg = this.state.chapter.map;
     SPAWN.x = cfg.spawn.x; SPAWN.y = cfg.spawn.y;
@@ -324,9 +341,21 @@ export class MapScene extends Phaser.Scene {
     WORLD_W = map.widthInPixels;
     WORLD_H = map.heightInPixels;
 
-    map.createLayer(LAYER_GROUND, tilesets)?.setDepth(0);
+    const groundLayer = map.createLayer(LAYER_GROUND, tilesets)?.setDepth(0);
     this.infraLayer = map.createLayer(LAYER_INFRA, tilesets)?.setDepth(1) ?? null;
-    map.createLayer(LAYER_EXTRA, tilesets)?.setDepth(6);
+    const extraLayer = map.createLayer(LAYER_EXTRA, tilesets)?.setDepth(6);
+
+    if (cfg.hdBg && this.textures.exists(cfg.hdBg.key)) {
+      groundLayer?.setVisible(false);
+      this.infraLayer?.setVisible(false);
+      extraLayer?.setVisible(false);
+      this.textures.get(cfg.hdBg.key).setFilter(Phaser.Textures.FilterMode.LINEAR);
+      this.hdBgImg = this.add.image(0, 0, cfg.hdBg.key).setOrigin(0, 0).setDisplaySize(WORLD_W, WORLD_H).setDepth(0);
+    }
+    if (cfg.hdExtra && this.textures.exists(cfg.hdExtra.key)) {
+      this.textures.get(cfg.hdExtra.key).setFilter(Phaser.Textures.FilterMode.LINEAR);
+      this.hdExtraImg = this.add.image(0, 0, cfg.hdExtra.key).setOrigin(0, 0).setDisplaySize(WORLD_W, WORLD_H).setDepth(6);
+    }
 
     this.readMapObjects(map);
     this.buildWalkGrid(map);   // setelah SPAWN final (readMapObjects) & infraLayer siap
@@ -337,6 +366,8 @@ export class MapScene extends Phaser.Scene {
     this.cameras.main.setBounds(0, 0, WORLD_W, WORLD_H);
     this.fitViewToContainer();
     this.houseOverlay.setPosition(HOUSE.x, HOUSE.y).setSize(HOUSE.w, HOUSE.h);
+    this.timeOverlay.setPosition(0, 0).setSize(WORLD_W, WORLD_H);
+    this.updateTimeAtmosphere(true);
     this.placeSuspicionBar();   // rumah target chapter baru -> bar pindah ke atas rumah itu
     const b = this.boss;
     b.sprite.setPosition(BOSS.x, BOSS.y);
@@ -416,16 +447,50 @@ export class MapScene extends Phaser.Scene {
     };
   }
 
+  /** Offset posisi gerobak terhadap avatar berdasarkan arah hadap. */
+  private cartOffsetFor(dir: Direction): Pt {
+    if (dir === 'left') return { x: -CART_OFFSET_X, y: 2 };
+    if (dir === 'right') return { x: CART_OFFSET_X, y: 2 };
+    if (dir === 'up') return { x: 0, y: -CART_OFFSET_Y };
+    return { x: 0, y: CART_OFFSET_Y };
+  }
+
   /** Posisi gerobak bakso pemain saat ini (gerobak menempel & ikut bergerak bersama avatar). */
   private cartPosition(): { x: number; y: number } {
     if (this.cartPlaced) return this.cartSpot;
-    const side = this.avatar.dir === 'left' ? -1 : 1;
-    return { x: this.avatar.x + side * CART_OFFSET_X, y: this.avatar.y + 2 };
+    const off = this.cartOffsetFor(this.cartFacing);
+    return { x: this.avatar.x + off.x, y: this.avatar.y + off.y };
   }
 
-  /** Titik gerobak kalau ditaruh di sisi `side` (-1 kiri / +1 kanan) avatar. */
-  private cartSpotAt(side: number): Pt {
-    return { x: this.avatar.x + side * CART_OFFSET_X, y: this.avatar.y + 2 };
+  /** Titik gerobak kalau ditaruh pada arah `dir` dari avatar. */
+  private cartSpotAtDir(dir: Direction): { x: number; y: number; dir: Direction } {
+    const off = this.cartOffsetFor(dir);
+    return { x: this.avatar.x + off.x, y: this.avatar.y + off.y, dir };
+  }
+
+  /** Cek apakah kaki gerobak di (cx, cy) menabrak tembok/bangunan/batas peta. */
+  private cartFootBlocked(cx: number, cy: number): boolean {
+    if (cx < 14 || cx > WORLD_W - 14 || cy < 12 || cy > WORLD_H - 12) return true;
+    const half = this.cartFacing === 'up' || this.cartFacing === 'down' ? 8 : 12;
+    return this.footBlocked(cx - half, cy) || this.footBlocked(cx, cy) || this.footBlocked(cx + half, cy);
+  }
+
+  /** Cek apakah posisi avatar (ax, ay) terhalang oleh tembok, gerobak yang didorong, atau gerobak yang sedang diparkir. */
+  private moveBlockedWithCart(ax: number, ay: number): boolean {
+    if (this.footBlocked(ax, ay)) return true;
+    if (!this.cartPlaced) {
+      const off = this.cartOffsetFor(this.cartFacing);
+      const cx = ax + off.x, cy = ay + off.y;
+      if (this.cartFootBlocked(cx, cy)) {
+        // Izinkan bergerak hanya jika mengurangi tumpang tindih saat sudah terlanjur menyentuh tembok.
+        const curOff = this.cartOffsetFor(this.cartFacing);
+        if (!this.cartFootBlocked(this.avatar.x + curOff.x, this.avatar.y + curOff.y)) return true;
+      }
+      return false;
+    }
+    const hitParked = (x: number, y: number) =>
+      Math.abs(x - this.cartSpot.x) < 16 && Math.abs(y - this.cartSpot.y) < 8;
+    return hitParked(ax, ay) && !hitParked(this.avatar.x, this.avatar.y);
   }
 
   /** Tempat gerobak muat? (tidak menimpa tembok/pohon & tidak di dalam persegi rumah target) */
@@ -446,7 +511,40 @@ export class MapScene extends Phaser.Scene {
     this.state.advanceTime();
     Hud.updateClock(this.state);
     Hud.updateClockCountdown(this.state);
+    this.updateTimeAtmosphere();
     this.refreshOwnerTarget();
+  }
+
+  /** Atur warna & kepekatan overlay peta sesuai waktu: Pagi segar, Siang terang, Sore oranye-kuning, Malam redup. */
+  private updateTimeAtmosphere(instant = false): void {
+    const TARGETS: Record<TimeSlot, { r: number; g: number; b: number; a: number }> = {
+      Pagi: { r: 255, g: 236, b: 196, a: 0.08 },
+      Siang: { r: 255, g: 255, b: 255, a: 0 },
+      Sore: { r: 255, g: 148, b: 40, a: 0.25 },
+      Malam: { r: 10, g: 18, b: 48, a: 0.48 }
+    };
+    const target = TARGETS[this.state.currentSlot];
+    const apply = () => {
+      const { r, g, b, a } = this.timeAtmosphere;
+      const color = ((Math.round(r) & 0xff) << 16) | ((Math.round(g) & 0xff) << 8) | (Math.round(b) & 0xff);
+      this.timeOverlay.setFillStyle(color, a);
+    };
+    this.timeTween?.stop();
+    if (instant) {
+      this.timeAtmosphere = { ...target };
+      apply();
+      return;
+    }
+    this.timeTween = this.tweens.add({
+      targets: this.timeAtmosphere,
+      r: target.r,
+      g: target.g,
+      b: target.b,
+      a: target.a,
+      duration: 800,
+      ease: 'Sine.easeInOut',
+      onUpdate: apply
+    });
   }
 
   /** Lewati ke slot waktu berikutnya sekarang juga (tombol "Lewati" / tombol T), lalu ulang hitung mundur 25 detik. */
@@ -458,6 +556,14 @@ export class MapScene extends Phaser.Scene {
     Hud.setToast(`⏭ Waktu dilewati: sekarang ${SLOT_ICON[slot]} ${slot}.`, '#f5a623');
   }
 
+  /** Tombol Q: putar efek suara gerobak bakso. */
+  private playQSound(): void {
+    if (this.overlayOpen || this.storyActive || !this.scene.isActive()) return;
+    if (!this.qSound) this.qSound = new Audio('assets/audio/bakso_sound.mp3');
+    this.qSound.currentTime = 0;
+    void this.qSound.play().catch(() => {});
+  }
+
   /** Tombol F: taruh gerobak di samping avatar, atau ambil lagi kalau sudah ditaruh & avatar dekat. */
   private toggleCart(): void {
     if (this.overlayOpen || this.storyActive || this.dialogueOpen || !this.scene.isActive()) return;
@@ -466,19 +572,27 @@ export class MapScene extends Phaser.Scene {
         Hud.setToast('🛒 Terlalu jauh dari gerobak. Dekati gerobakmu dulu, baru tekan F.', '#f5a623');
         return;
       }
+      const dx = this.cartSpot.x - this.avatar.x, dy = this.cartSpot.y - this.avatar.y;
+      const prefDir: Direction = Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+      const fallback: Direction[] = [prefDir, 'right', 'left', 'down', 'up'];
+      const free = fallback.find(d => {
+        const off = this.cartOffsetFor(d);
+        return !this.cartFootBlocked(this.avatar.x + off.x, this.avatar.y + off.y);
+      });
+      this.cartFacing = free ?? prefDir;
       this.cartPlaced = false;
       Hud.setToast('🛒 Gerobak diambil lagi.', '#00d9a3');
       return;
     }
-    const pref = this.avatar.dir === 'left' ? -1 : 1;
-    const spot = [this.cartSpotAt(pref), this.cartSpotAt(-pref)].find(p => this.cartSpotFree(p));
+    const candidates: Direction[] = [this.cartFacing, 'right', 'left', 'down', 'up'];
+    const spot = candidates.map(d => this.cartSpotAtDir(d)).find(p => this.cartSpotFree(p));
     if (!spot) {
       Hud.setToast('🛒 Tidak ada ruang untuk menaruh gerobak di sini. Pindah ke tempat yang lebih lapang.', '#ff6b6b');
       return;
     }
     this.cartPlaced = true;
     this.cartSpot = { x: spot.x, y: spot.y };
-    this.cartFlip = spot.x < this.avatar.x;
+    this.cartPlacedFacing = spot.dir;
     Hud.setToast('🛒 Gerobak ditaruh. Tekan F di dekatnya untuk mengambil lagi.', '#00d9a3');
   }
 
@@ -756,6 +870,7 @@ export class MapScene extends Phaser.Scene {
       if (map[k]) this.keys[map[k]] = true;
       if (k === 'e') this.handleInteract();
       if (k === 'f' && !e.repeat) this.toggleCart();
+      if (k === 'q' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !isTyping(e)) this.playQSound();
       if (k === 't' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !isTyping(e)) this.skipTime();   // T = lewati waktu
       if (k === 'k' && DEBUG_DOOR && !e.repeat) this.debugSetDoor();
     };
@@ -1091,17 +1206,31 @@ export class MapScene extends Phaser.Scene {
     if (this.keys.right) dx += speed;
     this.avatar.walking = !!(dx || dy);
     if (this.avatar.walking) {
-      const nd = dirFromDelta(dx, dy); if (nd) this.avatar.dir = nd;
-      // Gerak per sumbu supaya avatar bisa "menyusur" tembok, dan tidak tembus bangunan/pohon.
+      const nd = dirFromDelta(dx, dy);
+      if (nd) {
+        this.avatar.dir = nd;
+        if (!this.cartPlaced && nd !== this.cartFacing) {
+          const off = this.cartOffsetFor(nd);
+          if (!this.cartFootBlocked(this.avatar.x + off.x, this.avatar.y + off.y)) {
+            this.cartFacing = nd;
+          }
+        }
+      }
+      // Gerak per sumbu supaya avatar & gerobak bisa "menyusur" tembok, dan tidak tembus bangunan/pohon.
       const nx = Phaser.Math.Clamp(this.avatar.x + dx, 12, WORLD_W - 12);
       const ny = Phaser.Math.Clamp(this.avatar.y + dy, 12, WORLD_H - 12);
-      if (!this.footBlocked(nx, this.avatar.y)) this.avatar.x = nx;
-      if (!this.footBlocked(this.avatar.x, ny)) this.avatar.y = ny;
+      if (!this.moveBlockedWithCart(nx, this.avatar.y)) this.avatar.x = nx;
+      if (!this.moveBlockedWithCart(this.avatar.x, ny)) this.avatar.y = ny;
       this.avatar.timer++;
     } else { this.avatar.timer = 0; }
     this.applyPersonVisual(this.avatar);
     const cp = this.cartPosition();
-    this.cart.setFlipX(this.cartPlaced ? this.cartFlip : this.avatar.dir === 'left').setPosition(Math.round(cp.x), Math.round(cp.y));
+    const cf = this.cartPlaced ? this.cartPlacedFacing : this.cartFacing;
+    const animKey = cf === 'up' ? 'gerobak_up' : cf === 'down' ? 'gerobak_down' : 'gerobak_side';
+    this.cart.play(animKey, true);
+    this.cart.setFlipX(cf === 'left')
+      .setDepth(cp.y > this.avatar.y + 3 ? 4 : cp.y < this.avatar.y - 3 ? 2 : 3)
+      .setPosition(Math.round(cp.x), Math.round(cp.y));
 
     this.npcs.forEach(n => this.updateNpcBehavior(n));
     this.stepOwner();
@@ -1199,6 +1328,11 @@ export class MapScene extends Phaser.Scene {
     else n.path = [];   // langsung jalan lagi ke titik lain
   }
 
+  /** Apakah pemain sedang berada di dekat gerobak (mendorong atau dalam jarak jual)? */
+  private isPlayerNearCart(): boolean {
+    return !this.cartPlaced || dist(this.avatar.x, this.avatar.y, this.cartSpot.x, this.cartSpot.y) <= CART_SELL_RADIUS;
+  }
+
   /** Atur perilaku satu NPC sipil tiap frame. Semua gerak mengikuti jalur yang menghindari
    *  tembok/bangunan (Infrastruktur), sama seperti avatar. Diam total kalau sedang diajak ngobrol pemain. */
   private updateNpcBehavior(n: Person): void {
@@ -1209,10 +1343,10 @@ export class MapScene extends Phaser.Scene {
     }
     const now = this.time.now;
 
-    // Sesekali tertarik beli bakso (hanya saat sedang santai).
+    // Sesekali tertarik beli bakso (hanya saat sedang santai dan pemain ada di dekat gerobak).
     if ((n.behavior === 'wander' || n.behavior === 'idle') && now >= n.nextDecisionAt) {
       n.nextDecisionAt = now + Phaser.Math.Between(9000, 16000);
-      if (Math.random() < 0.4) {
+      if (this.isPlayerNearCart() && Math.random() < 0.4) {
         n.behavior = 'toCart'; n.path = []; n.repathAt = 0; n.until = now + 15000;
         this.setBubble(n, null);
       }
@@ -1252,6 +1386,7 @@ export class MapScene extends Phaser.Scene {
         break;
       }
       case 'toCart': {
+        if (!this.isPlayerNearCart()) { this.startWander(n); break; }
         const c = this.cartCustomerSpot();
         if (now >= n.repathAt) {
           n.repathAt = now + 500;

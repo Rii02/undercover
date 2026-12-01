@@ -53,8 +53,7 @@ function fieldsFor(role: Role, mode: Mode): Field[] {
     return [nama, { id: 'kelas', label: 'Kelas (boleh dikosongkan)', type: 'text', autocomplete: 'off', placeholder: 'mis. X-1', maxLength: 12 },
       { ...user, help: '3–20 karakter: huruf kecil, angka, titik, atau garis bawah.' }, pw, pw2];
   }
-  return [nama, { ...user, help: '3–20 karakter: huruf kecil, angka, titik, atau garis bawah.' }, pw, pw2,
-    { id: 'kode', label: 'Kode guru', type: 'password', autocomplete: 'off', help: 'Kode diberikan oleh pengelola game.' }];
+  return [nama, { ...user, help: '3–20 karakter: huruf kecil, angka, titik, atau garis bawah.' }, pw, pw2];
 }
 
 function make<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
@@ -64,34 +63,23 @@ function make<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?
   return e;
 }
 
-export function showLoginScreen(auth: AuthService): Promise<UserProfile> {
+export function showLoginScreen(auth: AuthService, role: Role = 'murid'): Promise<UserProfile> {
   if (!document.getElementById(STYLE_ID)) {
     const st = make('style'); st.id = STYLE_ID; st.textContent = CSS; document.head.appendChild(st);
   }
   document.getElementById('loginOverlay')?.remove();
 
   return new Promise<UserProfile>(resolve => {
-    let role: Role = 'murid';
     let mode: Mode = 'masuk';
 
     const overlay = make('div'); overlay.id = 'loginOverlay';
     overlay.setAttribute('role', 'dialog'); overlay.setAttribute('aria-modal', 'true'); overlay.setAttribute('aria-labelledby', 'loginTitle');
     const form = make('form'); form.id = 'loginCard'; form.noValidate = true;
 
-    const title = make('h1', undefined, '🕵️ Undercover'); title.id = 'loginTitle';
+    const title = make('h1', undefined, role === 'guru' ? 'Undercover — Portal Guru' : 'Undercover'); title.id = 'loginTitle';
     const sub = make('p', 'loginSub');
 
-    // ---- peran (radio asli, supaya bisa dipakai dengan keyboard dan pembaca layar)
-    const seg = make('div', 'seg'); seg.setAttribute('role', 'radiogroup'); seg.setAttribute('aria-label', 'Peran');
-    const roleInputs: Record<Role, HTMLInputElement> = {} as Record<Role, HTMLInputElement>;
-    (['murid', 'guru'] as Role[]).forEach(r => {
-      const lab = make('label'); const inp = make('input'); inp.type = 'radio'; inp.name = 'role'; inp.value = r; inp.checked = r === role;
-      inp.addEventListener('change', () => { role = r; render(); });
-      lab.append(inp, make('span', undefined, r === 'murid' ? '🎓 Murid' : '🧑‍🏫 Guru'));
-      roleInputs[r] = inp; seg.appendChild(lab);
-    });
-
-    // ---- tab masuk/daftar
+    // ---- tab masuk/daftar (tanpa pemilihan peran: halaman utama = murid, /guru = guru)
     const tabs = make('div', 'tabs'); tabs.setAttribute('role', 'tablist');
     const tabBtn: Record<Mode, HTMLButtonElement> = {} as Record<Mode, HTMLButtonElement>;
     (['masuk', 'daftar'] as Mode[]).forEach(m => {
@@ -108,9 +96,9 @@ export function showLoginScreen(auth: AuthService): Promise<UserProfile> {
     });
     const err = make('p', 'err'); err.setAttribute('role', 'alert'); err.setAttribute('aria-live', 'assertive');
     const go = make('button', 'go'); go.type = 'submit';
-    const where = make('p', 'where', `💾 Akun dan skor tersimpan: ${auth.storageLabel}.`);
+    const where = make('p', 'where', `Penyimpanan: ${auth.storageLabel}.`);
 
-    form.append(title, sub, seg, tabs, fieldsBox, showPw, err, go, where);
+    form.append(title, sub, tabs, fieldsBox, showPw, err, go, where);
     overlay.appendChild(form);
 
     const input = (id: string) => form.querySelector<HTMLInputElement>(`#f_${id}`);
@@ -123,10 +111,9 @@ export function showLoginScreen(auth: AuthService): Promise<UserProfile> {
     }
 
     function render(): void {
-      roleInputs[role].checked = true;
       sub.textContent = mode === 'masuk'
         ? (role === 'murid' ? 'Masuk untuk bermain.' : 'Masuk untuk melihat rekap skor siswa.')
-        : (role === 'murid' ? 'Buat akun murid baru.' : 'Buat akun guru (perlu kode guru).');
+        : (role === 'murid' ? 'Buat akun murid baru.' : 'Buat akun guru baru.');
       (['masuk', 'daftar'] as Mode[]).forEach(m => tabBtn[m].setAttribute('aria-selected', String(m === mode)));
       go.textContent = mode === 'masuk' ? 'Masuk' : 'Daftar dan masuk';
       fieldsBox.textContent = '';

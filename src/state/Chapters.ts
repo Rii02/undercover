@@ -61,6 +61,10 @@ export interface MapConfig {
   key: string;
   /** Path file peta (relatif ke folder public/). */
   file: string;
+  /** Gambar latar HD opsional (menggantikan visual tilemap, sementara layer Infrastruktur/Objek Tiled tetap dipakai). */
+  hdBg?: { key: string; file: string };
+  /** Gambar overlay HD transparan opsional (atap & tajuk pohon di depth 6, di atas karakter). */
+  hdExtra?: { key: string; file: string };
   spawn: { x: number; y: number };
   boss: { x: number; y: number };
   /** Persegi bangunan rumah/tempat target. */
@@ -124,6 +128,10 @@ export interface ChapterConfig {
   hackLevel: number;
   /** Peta Tiled interior chapter ini (key & file, path relatif ke folder public/). */
   interiorMap: { key: string; file: string };
+  /** Gambar latar HD opsional untuk interior. */
+  interiorHdBg?: { key: string; file: string };
+  /** Gambar overlay HD transparan opsional (mis. kursi) dengan Y-sorting agar karakter bisa lewat di baliknya. */
+  interiorHdExtra?: { key: string; file: string; ySort?: number };
   /** Judul di header interior: "Di Dalam {interiorTitle}". */
   interiorTitle: string;
   /** Label ruangan berisi komputer di interior. */
@@ -186,12 +194,16 @@ export const CHAPTERS: ChapterConfig[] = [
     houseRoof: 0x4a2a2a,
     map: {
       key: 'map1', file: 'assets/maps/ch1.json',
-      spawn: { x: 440, y: 408 }, boss: { x: 536, y: 424 },
-      house: { x: 800, y: 192, w: 112, h: 128 }, door: { x: 856, y: 328 }
+      hdBg: { key: 'map1_hd', file: 'assets/maps/ch1_hd.png' },
+      hdExtra: { key: 'map1_hd_extra', file: 'assets/maps/ch1_hd_extra.png' },
+      spawn: { x: 440, y: 368 }, boss: { x: 336, y: 440 },
+      house: { x: 768, y: 80, w: 208, h: 176 }, door: { x: 872, y: 268 }
     },
     schedulePattern: { Pagi: 'ada', Siang: 'ada', Sore: 'kosong', Malam: 'ada' },
     hackLevel: 1,
     interiorMap: { key: 'int1', file: 'assets/maps/int_ch1_rumah_herman.json' },
+    interiorHdBg: { key: 'int1_hd', file: 'assets/maps/int_ch1_hd.png' },
+    interiorHdExtra: { key: 'int1_chair', file: 'assets/maps/int_ch1_chair.png', ySort: 146 },
     interiorTitle: 'Rumah Pak Herman',
     interiorLabel: 'Ruang Kerja',
     interiorIntro: 'Pintu samping tidak terkunci rapat. Ruang kerja sempit, bau kopi lama. Satu laptop tua menyala, kipasnya berputar kencang. “Rumah kosong, tapi kipasnya kerja keras. Rina benar.”',
@@ -283,12 +295,16 @@ export const CHAPTERS: ChapterConfig[] = [
     houseRoof: 0x2a3a6a,
     map: {
       key: 'map2', file: 'assets/maps/ch2.json',
-      spawn: { x: 328, y: 328 }, boss: { x: 664, y: 360 },
-      house: { x: 448, y: 128, w: 96, h: 128 }, door: { x: 488, y: 264 }
+      hdBg: { key: 'map2_hd', file: 'assets/maps/ch2_hd.png' },
+      hdExtra: { key: 'map2_hd_extra', file: 'assets/maps/ch2_hd_extra.png' },
+      spawn: { x: 328, y: 328 }, boss: { x: 192, y: 424 },
+      house: { x: 352, y: 64, w: 176, h: 128 }, door: { x: 456, y: 216 }
     },
     schedulePattern: { Pagi: 'ada', Siang: 'ada', Sore: 'ada', Malam: 'kosong' },
     hackLevel: 2,
     interiorMap: { key: 'int2', file: 'assets/maps/int_ch2_rumah_melati.json' },
+    interiorHdBg: { key: 'int2_hd', file: 'assets/maps/int_ch2_hd.png' },
+    interiorHdExtra: { key: 'int2_chair', file: 'assets/maps/int_ch2_chair.png', ySort: 140 },
     interiorTitle: 'Rumah Mbak Melati',
     interiorLabel: 'Ruang Kerja Steril',
     interiorIntro: 'Rumah rapi, hampir steril. Ada rak berisi puluhan flashdisk bernomor. Di bingkai pintu ruang kerja ada sensor kecil yang kelihatan penting. “Terlalu bersih. Orang serapi ini jarang meninggalkan sesuatu tanpa sengaja.”',
@@ -369,12 +385,16 @@ export const CHAPTERS: ChapterConfig[] = [
     houseRoof: 0x2a5a3a,
     map: {
       key: 'map3', file: 'assets/maps/ch3.json',
+      hdBg: { key: 'map3_hd', file: 'assets/maps/ch3_hd.png' },
+      hdExtra: { key: 'map3_hd_extra', file: 'assets/maps/ch3_hd_extra.png' },
       spawn: { x: 136, y: 408 }, boss: { x: 936, y: 456 },
-      house: { x: 480, y: 512, w: 144, h: 192 }, door: { x: 536, y: 712 }
+      house: { x: 480, y: 496, w: 208, h: 192 }, door: { x: 584, y: 704 }
     },
     schedulePattern: { Pagi: 'kosong', Siang: 'ada', Sore: 'ada', Malam: 'ada' },
     hackLevel: 3,
     interiorMap: { key: 'int3', file: 'assets/maps/int_ch3_bangunan_seng_arman.json' },
+    interiorHdBg: { key: 'int3_hd', file: 'assets/maps/int_ch3_hd.png' },
+    interiorHdExtra: { key: 'int3_chair', file: 'assets/maps/int_ch3_chair.png', ySort: 156 },
     interiorTitle: 'Rumah Pak Arman',
     interiorLabel: 'Bangunan Seng',
     interiorIntro: 'Gembok besar ternyata hanya penghalang bayangan; pintu seng bisa digeser. Di dalam dingin, penuh lampu hijau kecil. Tiga rak besi, kabel menjalar ke lantai, satu komputer kontrol di tengah. Di salah satu rak ada label: NODE 03. “Ini bukan hobi radio.”',
@@ -453,17 +473,21 @@ export const CHAPTERS: ChapterConfig[] = [
     houseRoof: 0x6a2a4a,
     map: {
       key: 'map4', file: 'assets/maps/ch4.json',
-      spawn: { x: 56, y: 280 }, boss: { x: 744, y: 280 },
-      house: { x: 320, y: 336, w: 112, h: 128 }, door: { x: 376, y: 328 }
+      hdBg: { key: 'map4_hd', file: 'assets/maps/ch4_hd.png' },
+      hdExtra: { key: 'map4_roof', file: 'assets/maps/ch4_roof.png' },
+      spawn: { x: 56, y: 272 }, boss: { x: 728, y: 272 },
+      house: { x: 224, y: 320, w: 320, h: 240 }, door: { x: 448, y: 564 }
     },
     schedulePattern: { Pagi: 'ada', Siang: 'kosong', Sore: 'ada', Malam: 'ada' },
     hackLevel: 4,
     stealth: {
       maxStrikes: 3,
-      cctv: { count: 2, range: 120, fovDeg: 50, sweepDeg: 180, periodMs: 6500, spotMs: 300, chances: 2 },
-      intro: '📹 Ada CCTV berputar di lorong. Tunggu lensanya berpaling ke tembok, lalu lewat. Tepat di bawah kamera ada titik buta.'
+      cctv: { count: 3, range: 120, fovDeg: 50, sweepDeg: 180, periodMs: 6500, spotMs: 300, chances: 2 },
+      intro: 'Ada CCTV berputar di lorong. Tunggu lensanya berpaling ke tembok, lalu lewat. Tepat di bawah kamera ada titik buta.'
     },
     interiorMap: { key: 'int4', file: 'assets/maps/int_ch4_rumah_tanpa_nama.json' },
+    interiorHdBg: { key: 'int4_hd', file: 'assets/maps/int_ch4_hd.png' },
+    interiorHdExtra: { key: 'int4_chair', file: 'assets/maps/int_ch4_chair.png', ySort: 164 },
     interiorTitle: 'Rumah Tanpa Nama',
     interiorLabel: 'Ruang Kendali',
     interiorIntro: 'Ruangan bersih, hampir tanpa barang pribadi. Satu meja panjang, dua monitor, headset di atasnya. Tidak ada foto, kalender, atau nama. Kopi di cangkir sudah dingin. “Seperti kantor yang dibuat supaya tidak ada orangnya.”',
@@ -484,7 +508,7 @@ export const CHAPTERS: ChapterConfig[] = [
     ],
     npcs: [
       {
-        charKey: 'C', name: 'Bu Yani', x: 136, y: 232, speed: 1.0,
+        charKey: 'C', name: 'Bu Yani', x: 112, y: 204, speed: 1.0,
         conversation: [
           me('Bu, pagi sekali sudah jualan ya.'),
           them('Subuh, Mas. Dari rumah jam tiga sudah bangun. Kalau nggak bisa tidur, saya suka lihat ke gang belakang pasar.'),
@@ -495,7 +519,7 @@ export const CHAPTERS: ChapterConfig[] = [
         ]
       },
       {
-        charKey: 'B', name: 'Aldi', x: 680, y: 248, speed: 1.0,
+        charKey: 'B', name: 'Aldi', x: 688, y: 204, speed: 1.0,
         conversation: [
           me('Mas Aldi, ngojek di sini ya? Kenal rumah tanpa nama di belakang pasar?'),
           them('Sering lewat sana. Kenapa?'),
@@ -506,7 +530,7 @@ export const CHAPTERS: ChapterConfig[] = [
         ]
       },
       {
-        charKey: 'D', name: 'Pak Hasan', x: 728, y: 440, speed: 1.0,
+        charKey: 'D', name: 'Pak Hasan', x: 616, y: 520, speed: 1.0,
         conversation: [
           me('Pak Hasan, boleh tanya sedikit soal rumah di gang belakang?'),
           them('Sudah, Mas. Jangan terlalu jauh. Dulu ada orang yang tanya-tanya, minggu depannya sudah pindah.'),
@@ -543,17 +567,20 @@ export const CHAPTERS: ChapterConfig[] = [
     houseRoof: 0x6a5a2a,
     map: {
       key: 'map5', file: 'assets/maps/ch5.json',
-      spawn: { x: 136, y: 504 }, boss: { x: 904, y: 504 },
-      house: { x: 384, y: 160, w: 160, h: 144 }, door: { x: 552, y: 232 }
+      hdBg: { key: 'map5_hd', file: 'assets/maps/ch5_hd.png' },
+      spawn: { x: 136, y: 656 }, boss: { x: 904, y: 656 },
+      house: { x: 432, y: 128, w: 384, h: 176 }, door: { x: 640, y: 308 }
     },
     schedulePattern: { Pagi: 'kosong', Siang: 'ada', Sore: 'ada', Malam: 'kosong' },
     hackLevel: 5,
     stealth: {
       maxStrikes: 3,
       guards: { count: 2, charKey: 'G', patrolSpeed: 0.7, chaseSpeed: 1.15, range: 100, fovDeg: 70, wanderTiles: 5 },
-      intro: '👮 Dua bodyguard berkeliling di dalam kos. Kalau terlihat, lari dan putus pandangan sampai mereka menyerah.'
+      intro: 'Dua bodyguard berkeliling di dalam kos. Kalau terlihat, lari dan putus pandangan sampai mereka menyerah.'
     },
     interiorMap: { key: 'int5', file: 'assets/maps/int_ch5_kos_operator07.json' },
+    interiorHdBg: { key: 'int5_hd', file: 'assets/maps/int_ch5_hd.png' },
+    interiorHdExtra: { key: 'int5_chair', file: 'assets/maps/int_ch5_chair.png', ySort: 242 },
     interiorTitle: 'Kos Operator 07',
     interiorLabel: 'Kamar Atas Operator',
     interiorIntro: 'Kamar atas rapi seperti markas kecil: dua monitor, kabel LAN tertata, papan tulis kecil berisi angka 01, 03, 07, 09. “Jadi di sini mereka bergiliran.”',
@@ -584,7 +611,7 @@ export const CHAPTERS: ChapterConfig[] = [
     ],
     npcs: [
       {
-        charKey: 'B', name: 'Raka', x: 712, y: 472, speed: 1.0,
+        charKey: 'B', name: 'Raka', x: 720, y: 618, speed: 1.0,
         conversation: [
           me('Mas, dari tadi lihat gerobak saya terus. Mau bakso?'),
           them('Eh... boleh. Tadi aku mau nanya, tapi takut.'),
@@ -597,7 +624,7 @@ export const CHAPTERS: ChapterConfig[] = [
         ]
       },
       {
-        charKey: 'C', name: 'Bu Maya', x: 568, y: 280, speed: 1.0,
+        charKey: 'C', name: 'Bu Maya', x: 592, y: 344, speed: 1.0,
         conversation: [
           me('Bu, saya jualan keliling. Boleh nitip gerobak sebentar?'),
           them('Boleh, tapi jangan lama. Saya pemilik kos ini. Kamar-kamar atas sudah lama disewa orang yang sama.'),
@@ -609,7 +636,7 @@ export const CHAPTERS: ChapterConfig[] = [
       },
       {
         // Operator 07 menyamar: sengaja tidak diberi nama asli supaya identitasnya tidak bocor.
-        charKey: 'D', name: 'Pelanggan Berhoodie', x: 488, y: 472, speed: 1.0,
+        charKey: 'D', name: 'Pelanggan Berhoodie', x: 368, y: 604, speed: 1.0,
         conversation: [
           me('Bakso, Mas?'),
           them('Satu. Tanpa sambal. Tanpa banyak tanya juga boleh.'),
@@ -646,8 +673,10 @@ export const CHAPTERS: ChapterConfig[] = [
     houseRoof: 0x3a3a3a,
     map: {
       key: 'map6', file: 'assets/maps/ch6.json',
-      spawn: { x: 136, y: 568 }, boss: { x: 1032, y: 568 },
-      house: { x: 480, y: 128, w: 320, h: 224 }, door: { x: 632, y: 360 }
+      hdBg: { key: 'map6_hd', file: 'assets/maps/ch6_hd.png' },
+      hdExtra: { key: 'map6_roof', file: 'assets/maps/ch6_roof.png' },
+      spawn: { x: 80, y: 584 }, boss: { x: 944, y: 552 },
+      house: { x: 336, y: 128, w: 352, h: 176 }, door: { x: 512, y: 312 }
     },
     schedulePattern: { Pagi: 'ada', Siang: 'kosong', Sore: 'kosong', Malam: 'ada' },
     hackLevel: 6,
@@ -655,9 +684,10 @@ export const CHAPTERS: ChapterConfig[] = [
       maxStrikes: 3,
       cctv: { count: 3, range: 130, fovDeg: 50, sweepDeg: 190, periodMs: 5200, spotMs: 300, chances: 2 },
       guards: { count: 2, charKey: 'G', patrolSpeed: 0.8, chaseSpeed: 1.25, range: 110, fovDeg: 75, wanderTiles: 6 },
-      intro: '🚨 Kamera di tiap lorong dan dua penjaga. Kalau CCTV menangkapmu, alarm memanggil penjaga ke posisimu.'
+      intro: 'Kamera di tiap lorong dan dua penjaga. Kalau CCTV menangkapmu, alarm memanggil penjaga ke posisimu.'
     },
     interiorMap: { key: 'int6', file: 'assets/maps/int_ch6_gudang_blackbox.json' },
+    interiorHdBg: { key: 'int6_hd', file: 'assets/maps/int_ch6_hd.png' },
     interiorTitle: 'Gudang Bekas Koperasi',
     interiorLabel: 'Ruang Bawah Tanah',
     interiorIntro: 'Ruang bawah tanah lebih besar dari perkiraan. Rak-rak server berjajar, monitor besar menampilkan peta empat belas node. Satu per satu node padam: Arman, Melati... tersisa dua titik. Hitungan mundur serangan: 00:42:17.',
@@ -700,7 +730,7 @@ export const CHAPTERS: ChapterConfig[] = [
     ],
     npcs: [
       {
-        charKey: 'C', name: 'Pak Rudi', x: 488, y: 520, speed: 1.0,
+        charKey: 'C', name: 'Pak Rudi', x: 656, y: 568, speed: 1.0,
         conversation: [
           me('Pak Rudi, masih nganter kardus ke ujung desa?'),
           them('Masih, Mas. Tapi sekarang bukan ke Arman. Ke gudang koperasi lama. Tiap Selasa dan Jumat, pagi.'),
@@ -711,7 +741,7 @@ export const CHAPTERS: ChapterConfig[] = [
         ]
       },
       {
-        charKey: 'B', name: 'Rina', x: 328, y: 376, speed: 1.0,
+        charKey: 'B', name: 'Rina', x: 272, y: 360, speed: 1.0,
         conversation: [
           me('Dek Rina! Masih lewat gang itu tiap sore?'),
           them('Masih, Kak. Sekarang aku lewat gudang koperasi juga, jalan pintas. Pas sore gerbangnya digembok, sepi banget.'),
@@ -721,7 +751,7 @@ export const CHAPTERS: ChapterConfig[] = [
         ]
       },
       {
-        charKey: 'D', name: 'Pak Hasan', x: 200, y: 536, speed: 1.0,
+        charKey: 'D', name: 'Pak Hasan', x: 336, y: 584, speed: 1.0,
         conversation: [
           me('Pak Hasan, saya mau tanya soal gudang koperasi.'),
           them('Kali ini saya jawab, Mas. Saya sudah capek takut.'),

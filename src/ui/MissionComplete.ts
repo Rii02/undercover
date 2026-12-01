@@ -182,7 +182,7 @@ export function showMissionComplete(opts: MissionCompleteOptions, onContinue: ()
 
   const stars = el('div', 'mc-stars');
   for (let i = 0; i < 3; i++) {
-    const s = el('span', '', '⭐');
+    const s = el('span', '', '★');
     s.style.animationDelay = (2.3 + i * 0.15).toFixed(2) + 's';
     stars.appendChild(s);
   }
@@ -192,7 +192,7 @@ export function showMissionComplete(opts: MissionCompleteOptions, onContinue: ()
   if (typeof opts.score === 'number') {
     const box = el('div', 'mc-score');
     box.setAttribute('aria-label', `Skor akhir ${opts.playerName ?? ''}: ${opts.score} dari 100`);
-    if (opts.playerName) box.appendChild(el('div', 'mc-score-name', `🕵️ ${opts.playerName}`));
+    if (opts.playerName) box.appendChild(el('div', 'mc-score-name', opts.playerName));
     box.appendChild(el('div', 'mc-score-label', 'SKOR AKHIR'));
     const num = el('div', 'mc-score-num', String(opts.score));
     num.appendChild(el('small', '', ' / 100'));
@@ -200,7 +200,7 @@ export function showMissionComplete(opts: MissionCompleteOptions, onContinue: ()
     card.appendChild(box);
   }
 
-  const btn = el('button', 'mc-btn', '🏆 Selesai');
+  const btn = el('button', 'mc-btn', 'Selesai');
   btn.type = 'button';
   btn.style.pointerEvents = 'none'; // aktif setelah animasi tombol muncul
   card.appendChild(btn);

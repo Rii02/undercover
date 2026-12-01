@@ -64,9 +64,14 @@ export class InteriorScene extends Phaser.Scene {
   private stairs: Spot[] = [];
   private clues: Spot[] = [];
   private stairsArmed = true;
+  private floorSplitX: number | null = null;
+  private floorBounds = { minX: 0, minY: 0, maxX: 0, maxY: 0 };
+  private floorCover?: Phaser.GameObjects.Rectangle;
   private ready = false;
   /** Tantangan CCTV / bodyguard (hanya kalau chapter punya `stealth`). */
   private stealth: StealthSystem | null = null;
+  private extraSortImg: Phaser.GameObjects.Image | null = null;
+  private extraSortY = 0;
   /** Objek Tiled cctv* / guard* utk penempatan manual. */
   private hazardObjs: Phaser.Types.Tilemaps.TiledObject[] = [];
 
@@ -93,11 +98,13 @@ export class InteriorScene extends Phaser.Scene {
     this.state = this.registry.get('state') as GameState;
     this.keys = {};
     this.stealth = null;
+    this.extraSortImg = null;
+    this.extraSortY = 0;
     this.stairsArmed = true;
     this.ready = false;
     this.activateView();
     this.events.on(Phaser.Scenes.Events.RESUME, this.onResume);
-    if (Hud.interiorHeader) Hud.interiorHeader.textContent = `🏚️ Di Dalam ${this.state.chapter.interiorTitle}`;
+    if (Hud.interiorHeader) Hud.interiorHeader.textContent = `Di Dalam ${this.state.chapter.interiorTitle}`;
 
     if (!this.buildMap()) {
       this.events.once('shutdown', () => this.events.off(Phaser.Scenes.Events.RESUME, this.onResume));
@@ -128,7 +135,10 @@ export class InteriorScene extends Phaser.Scene {
     // Kamera mengikuti pemain, dibatasi area peta yang benar-benar berisi tile.
     const cam = this.cameras.main;
     cam.setZoom(ZOOM).setBackgroundColor(0x111419).setRoundPixels(true);
+    this.floorCover = this.add.rectangle(0, 0, 1, 1, 0x0a0c10, 1).setOrigin(0, 0).setDepth(20).setVisible(false);
+    this.initFloorSplit();
     this.setCameraBounds();
+    this.updateFloorView();
     cam.centerOn(this.avatar.x, this.avatar.y);
     // Lerp 1 (tanpa smoothing) + roundPixels: kamera selalu pas di posisi sprite yang sudah dibulatkan -> peta tidak bergetar.
     cam.startFollow(sprite, true, 1, 1);
@@ -184,10 +194,26 @@ export class InteriorScene extends Phaser.Scene {
     }
     this.tilemap = map;
 
-    map.createLayer(LAYER_GROUND, tilesets)?.setDepth(0);
-    map.createLayer(LAYER_INFRA, tilesets)?.setDepth(1);
-    map.createLayer(LAYER_EXTRA, tilesets)?.setDepth(6);
-    map.createLayer(LAYER_MOOD, tilesets)?.setDepth(7);
+    const groundLayer = map.createLayer(LAYER_GROUND, tilesets)?.setDepth(0);
+    const infraLayer = map.createLayer(LAYER_INFRA, tilesets)?.setDepth(1);
+    const extraLayer = map.createLayer(LAYER_EXTRA, tilesets)?.setDepth(6);
+    const moodLayer = map.createLayer(LAYER_MOOD, tilesets)?.setDepth(7);
+
+    const hdBg = this.state.chapter.interiorHdBg;
+    if (hdBg && this.textures.exists(hdBg.key)) {
+      groundLayer?.setVisible(false);
+      infraLayer?.setVisible(false);
+      extraLayer?.setVisible(false);
+      moodLayer?.setVisible(false);
+      this.textures.get(hdBg.key).setFilter(Phaser.Textures.FilterMode.LINEAR);
+      this.add.image(0, 0, hdBg.key).setOrigin(0, 0).setDisplaySize(map.widthInPixels, map.heightInPixels).setDepth(0);
+    }
+    const hdExtra = this.state.chapter.interiorHdExtra;
+    if (hdExtra && this.textures.exists(hdExtra.key)) {
+      this.textures.get(hdExtra.key).setFilter(Phaser.Textures.FilterMode.LINEAR);
+      this.extraSortY = hdExtra.ySort ?? map.heightInPixels;
+      this.extraSortImg = this.add.image(0, 0, hdExtra.key).setOrigin(0, 0).setDisplaySize(map.widthInPixels, map.heightInPixels).setDepth(4);
+    }
 
     this.readObjects(map);
     return true;
@@ -228,8 +254,59 @@ export class InteriorScene extends Phaser.Scene {
         minY = Math.min(minY, ty); maxY = Math.max(maxY, ty);
       }));
     }
-    if (maxX < 0) { this.cameras.main.setBounds(0, 0, this.tilemap.widthInPixels, this.tilemap.heightInPixels); return; }
-    this.cameras.main.setBounds(minX * T, minY * T, (maxX - minX + 1) * T, (maxY - minY + 1) * T);
+    if (maxX < 0) {
+      this.floorBounds = { minX: 0, minY: 0, maxX: this.tilemap.widthInPixels, maxY: this.tilemap.heightInPixels };
+    } else {
+      this.floorBounds = { minX: minX * T, minY: minY * T, maxX: (maxX + 1) * T, maxY: (maxY + 1) * T };
+    }
+    this.cameras.main.setBounds(
+      this.floorBounds.minX,
+      this.floorBounds.minY,
+      this.floorBounds.maxX - this.floorBounds.minX,
+      this.floorBounds.maxY - this.floorBounds.minY
+    );
+  }
+
+  /** Deteksi pembatas tengah pada peta 2-lantai (kiri/kanan) agar lantai yang tidak aktif disembunyikan. */
+  private initFloorSplit(): void {
+    this.floorSplitX = null;
+    if (this.stairs.length < 2) return;
+    const xs = this.stairs.map(s => s.x);
+    const minSx = Math.min(...xs), maxSx = Math.max(...xs);
+    if (maxSx - minSx < 40) return;
+
+    const T = this.tilemap.tileWidth;
+    const txStart = Math.floor(minSx / T), txEnd = Math.floor(maxSx / T);
+    const wallCols: number[] = [];
+    for (let tx = txStart; tx <= txEnd; tx++) {
+      let solid = 0;
+      for (let ty = 0; ty < this.tilemap.height; ty++) {
+        if (this.tilemap.hasTileAt(tx, ty, LAYER_INFRA)) solid++;
+      }
+      if (solid >= this.tilemap.height * 0.7) wallCols.push(tx);
+    }
+    if (wallCols.length > 0) {
+      const midCol = (wallCols[0] + wallCols[wallCols.length - 1] + 1) / 2;
+      this.floorSplitX = Math.round(midCol * T);
+    } else {
+      this.floorSplitX = Math.round(this.tilemap.widthInPixels / 2);
+    }
+  }
+
+  /** Sembunyikan ruangan/lantai yang tidak sedang ditempati dan batasi kamera ke lantai aktif. */
+  private updateFloorView(): void {
+    if (this.floorSplitX === null || !this.floorCover) return;
+    const { minX, minY, maxX, maxY } = this.floorBounds;
+    const split = this.floorSplitX;
+    const onSecondFloor = this.avatar.x >= split;
+
+    if (onSecondFloor) {
+      this.cameras.main.setBounds(split, minY, Math.max(1, maxX - split), maxY - minY);
+      this.floorCover.setPosition(minX, minY).setSize(Math.max(1, split - minX), maxY - minY).setVisible(true);
+    } else {
+      this.cameras.main.setBounds(minX, minY, Math.max(1, split - minX), maxY - minY);
+      this.floorCover.setPosition(split, minY).setSize(Math.max(1, maxX - split), maxY - minY).setVisible(true);
+    }
   }
 
   // ------------------------------------------------------------------ tabrakan
@@ -273,7 +350,7 @@ export class InteriorScene extends Phaser.Scene {
   private tryOpenHacking(): void {
     if (!this.nearest(this.hacks, HACK_RADIUS)) return;
     if (this.stealth?.isAlerted()) {
-      Hud.setToast('🚨 Terlalu berbahaya untuk membobol sekarang — lolos dulu dari kejaran!', '#ff6b6b');
+      Hud.setToast('Terlalu berbahaya untuk membobol sekarang — lolos dulu dari kejaran!', '#ff6b6b');
       return;
     }
     this.scene.pause();
@@ -285,6 +362,7 @@ export class InteriorScene extends Phaser.Scene {
   private sendBackToSpawn(): void {
     this.avatar.x = this.spawn.x; this.avatar.y = this.spawn.y;
     this.stairsArmed = true;
+    this.updateFloorView();
     this.cameras.main.centerOn(this.avatar.x, this.avatar.y);
   }
 
@@ -292,11 +370,11 @@ export class InteriorScene extends Phaser.Scene {
   private ejectByAlarm(): void {
     this.state.suspicion = 90;
     this.exitHouse();
-    Hud.setToast('🚨 ALARM PENUH! Kamu kabur dari rumah. Warga mulai curiga — menjauh dari sini!', '#ff6b6b');
+    Hud.setToast('ALARM PENUH! Kamu kabur dari rumah. Warga mulai curiga — menjauh dari sini!', '#ff6b6b');
   }
 
   private exitHouse(): void {
-    Hud.setToast('🚶 Kamu keluar dari rumah tersangka.', '#f5a623');
+    Hud.setToast('Kamu keluar dari rumah tersangka.', '#f5a623');
     document.getElementById('interiorView')!.style.display = 'none';
     document.getElementById('mapView')!.style.display = 'block';
     this.scene.stop();
@@ -317,6 +395,7 @@ export class InteriorScene extends Phaser.Scene {
     let ty = s.tujuan.y;
     for (let i = 0; i < 6 && this.footBlocked(s.tujuan.x, ty); i++) ty += T;
     this.avatar.x = s.tujuan.x; this.avatar.y = ty;
+    this.updateFloorView();
     this.cameras.main.centerOn(this.avatar.x, this.avatar.y);
     Hud.setToast('🪜 Kamu naik/turun tangga.', '#f5a623');
   }
@@ -339,6 +418,9 @@ export class InteriorScene extends Phaser.Scene {
     const { frame: fi, flipX } = charFrame('A', this.avatar.dir, frame);
     // Posisi logika (avatar.x/y) tetap pecahan utk tabrakan; yang digambar dibulatkan agar sinkron dgn kamera.
     this.avatar.sprite.setFrame(fi).setFlipX(flipX).setPosition(Math.round(this.avatar.x), Math.round(this.avatar.y));
+    if (this.extraSortImg) {
+      this.extraSortImg.setDepth(this.avatar.y < this.extraSortY ? 4 : 2);
+    }
 
     this.updateStairs();
     this.stealth?.update(this.avatar.x, this.avatar.y, delta);
@@ -348,9 +430,9 @@ export class InteriorScene extends Phaser.Scene {
     const clue = this.nearest(this.clues, CLUE_RADIUS);
     const nearDoor = !!this.nearest(this.door ? [this.door] : [], DOOR_RADIUS);
 
-    if (hack) Hud.interiorHint.textContent = '💻 Ada komputer di sini — bobol untuk cari bukti!';
-    else if (clue?.teks) Hud.interiorHint.textContent = '🔎 ' + clue.teks;
-    else if (nearDoor) Hud.interiorHint.textContent = '🚪 Pintu keluar. Tekan E atau tombol Keluar.';
+    if (hack) Hud.interiorHint.textContent = 'Ada komputer di sini — bobol untuk cari bukti!';
+    else if (clue?.teks) Hud.interiorHint.textContent = clue.teks;
+    else if (nearDoor) Hud.interiorHint.textContent = 'Pintu keluar. Tekan E atau tombol Keluar.';
     else Hud.interiorHint.textContent = this.state.chapter.interiorIntro;
     const danger = this.stealth?.statusHint();
     if (danger) Hud.interiorHint.textContent = danger;

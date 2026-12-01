@@ -19,6 +19,10 @@ export class BootScene extends Phaser.Scene {
     for (const ch of CHAPTERS) {
       this.load.tilemapTiledJSON(ch.map.key, ch.map.file);
       this.load.tilemapTiledJSON(ch.interiorMap.key, ch.interiorMap.file); // peta interior
+      if (ch.map.hdBg) this.load.image(ch.map.hdBg.key, ch.map.hdBg.file);
+      if (ch.map.hdExtra) this.load.image(ch.map.hdExtra.key, ch.map.hdExtra.file);
+      if (ch.interiorHdBg) this.load.image(ch.interiorHdBg.key, ch.interiorHdBg.file);
+      if (ch.interiorHdExtra) this.load.image(ch.interiorHdExtra.key, ch.interiorHdExtra.file);
     }
     // Gambar tileset — dipakai bersama oleh SEMUA peta. Nama di Tiled ('city', 'tiny-town',
     // 'buildings-country_town', 'overlay-suasana') dipetakan ke key ini lewat TILESETS di MapScene.ts.
@@ -35,8 +39,10 @@ export class BootScene extends Phaser.Scene {
   }
 
   create(): void {
-    if (!this.anims.exists('gerobak_idle')) {
-      this.anims.create({ key: 'gerobak_idle', frames: this.anims.generateFrameNumbers('gerobak', { start: 0, end: 1 }), frameRate: 3, repeat: -1 });
+    for (const [k, start, end] of [['gerobak_side', 0, 1], ['gerobak_up', 2, 3], ['gerobak_down', 4, 5]] as const) {
+      if (!this.anims.exists(k)) {
+        this.anims.create({ key: k, frames: this.anims.generateFrameNumbers('gerobak', { start, end }), frameRate: 3, repeat: -1 });
+      }
     }
     // Ada simpanan (refresh halaman)? Lanjutkan langsung ke mode terakhir, jangan balik ke menu awal.
     const save = SaveGame.read();

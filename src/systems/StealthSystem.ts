@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { StealthConfig } from '../state/Chapters';
 import type { Direction } from '../state/GameState';
-import { dirFromDelta, dist } from '../state/GameState';
+import { dist } from '../state/GameState';
 import { Hud } from '../state/Hud';
 import { charFrame, CHAR_SCALE_MAP, CHAR_HEIGHT_MAP } from '../state/Sprites';
 
@@ -220,9 +220,9 @@ export class StealthSystem {
 
   /** Teks petunjuk yang menimpa baris petunjuk interior saat ada bahaya; null = tidak ada. */
   statusHint(): string | null {
-    if (this.alarmMs > 0) return '🚨 ALARM! Penjaga menuju posisimu — putus pandangan dan menjauh!';
-    if (this.guards.some(g => g.mode === 'chase')) return '❗ Penjaga mengejarmu! Lari dan hilang dari pandangannya.';
-    if (this.spotMs > 0) return '📹 Kamu terlihat CCTV! Keluar dari jangkauan lensanya.';
+    if (this.alarmMs > 0) return 'ALARM! Penjaga menuju posisimu — putus pandangan dan menjauh!';
+    if (this.guards.some(g => g.mode === 'chase')) return 'Penjaga mengejarmu! Lari dan hilang dari pandangannya.';
+    if (this.spotMs > 0) return 'Kamu terlihat CCTV! Keluar dari jangkauan lensanya.';
     return null;
   }
 
@@ -293,22 +293,37 @@ export class StealthSystem {
   private rayBlocked(x1: number, y1: number, x2: number, y2: number): boolean {
     const d = Math.hypot(x2 - x1, y2 - y1);
     const n = Math.ceil(d / 4);
+    let enteredOpen = !this.isSolid(x1, y1);
     for (let i = 1; i < n; i++) {
       const t = i / n;
-      if (this.isSolid(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t)) return true;
+      const x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t;
+      const solid = this.isSolid(x, y);
+      if (!enteredOpen) {
+        if (!solid) enteredOpen = true;
+        else if (d * t > 72) return true;
+      } else if (solid) {
+        return true;
+      }
     }
-    return false;
+    return !enteredOpen;
   }
 
   private castRay(ox: number, oy: number, ang: number, range: number): Pt {
     const cx = Math.cos(ang), cy = Math.sin(ang);
     let last = { x: ox, y: oy };
+    let enteredOpen = !this.isSolid(ox, oy);
     for (let d = 3; d <= range; d += 3) {
       const x = ox + cx * d, y = oy + cy * d;
-      if (this.isSolid(x, y)) return last;
-      last = { x, y };
+      const solid = this.isSolid(x, y);
+      if (!enteredOpen) {
+        if (!solid) { enteredOpen = true; last = { x, y }; }
+        else if (d > 72) return { x: ox, y: oy };
+      } else {
+        if (solid) return last;
+        last = { x, y };
+      }
     }
-    return last;
+    return enteredOpen ? last : { x: ox, y: oy };
   }
 
   // ------------------------------------------------------------------ guard
@@ -635,11 +650,6 @@ export class StealthSystem {
     const out: number[] = [];
     for (let c = b; ; c = prev[c]) { out.push(c); if (c === a) break; }
     return out.reverse();
-  }
-
-  private pathPts(a: number, b: number): Pt[] | null {
-    const cells = this.pathCells(a, b);
-    return cells ? cells.map(c => this.ptOf(c)) : null;
   }
 
   // ------------------------------------------------------------------ penempatan

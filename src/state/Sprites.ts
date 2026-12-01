@@ -15,13 +15,14 @@ export const CHAR_COLS = 6;
 export const CHAR_ROWS = 9;
 /** URL spritesheet karakter (sama dgn yang di-load BootScene) — dipakai potret dialog di Hud.ts. */
 export const CHAR_SHEET_URL = 'assets/characters/karakter_sheet.png';
-export const CHAR_W = 16;
-export const CHAR_H = 16;
+export const CHAR_W = 48;
+export const CHAR_H = 48;
 export const CART_W = 32;
 export const CART_H = 32;
 
-/** Skala tampilan karakter & gerobak di dunia (karakter 16px -> 24px, gerobak 32px -> 48px). Ubah angka ini kalau mau lebih besar/kecil. */
-export const CHAR_SCALE_MAP = 1.5;
+/** Skala tampilan karakter & gerobak di dunia (karakter 48px -> ~38px, gerobak 32px -> 48px). Ubah angka ini kalau mau lebih besar/kecil. */
+export const CHAR_SCALE_MAP = 0.8;
+export const CART_SCALE_MAP = 1.5;
 /** Tinggi karakter di dunia (px) — dipakai utk posisi emoji/label di atas kepala. */
 export const CHAR_HEIGHT_MAP = CHAR_H * CHAR_SCALE_MAP;
 

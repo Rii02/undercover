@@ -13,10 +13,10 @@ const TOAST_COLOR_VAR: Record<string, string> = {
 };
 
 /** Label pembicara karakter pemain di kotak dialog (NPC maupun cerita Bos). */
-export const playerSpeakerLabel = (): string => `🧑 ${playerName}`;
+export const playerSpeakerLabel = (): string => playerName;
 
 const STORY_SPEAKER: Record<Exclude<DialogueLine['speaker'], 'Aku'>, string> = {
-  Bos: '📞 Bos', Narasi: '📖 Narasi', Materi: '📘 Materi'
+  Bos: 'Bos', Narasi: 'Narasi', Materi: 'Materi'
 };
 
 // ---- Potret karakter di samping dialog: MC SELALU di kiri (menghadap kanan), lawan bicara di kanan (menghadap kiri). ----
@@ -25,10 +25,10 @@ const STORY_SPEAKER: Record<Exclude<DialogueLine['speaker'], 'Aku'>, string> = {
 const PORTRAIT_KEY_MC = 'A';      // topi merah (pemain)
 const PORTRAIT_KEY_BOSS = 'F';    // seragam hijau (Bos)
 
-/** Skala bulat (16px x skala) menurut lebar layar, supaya pixel art tetap tajam & teks tetap muat. */
+/** Skala bulat (48px x skala) menurut lebar layar, supaya pixel art tetap tajam & teks tetap muat. */
 function portraitScale(): number {
   const w = window.innerWidth;
-  return w >= 900 ? 10 : w >= 600 ? 8 : 6;
+  return w >= 900 ? 3 : w >= 600 ? 2.5 : 2;
 }
 
 const PORTRAIT_CSS = `
@@ -183,7 +183,7 @@ export const Hud = {
     let html = '<tr><th>Pagi</th><th>Siang</th><th>Sore</th><th>Malam</th></tr><tr>';
     for (const slot of SLOTS) {
       const v = state.observationLog[slot];
-      html += `<td>${v === null ? '❔' : v === 'kosong' ? '✅ Kosong' : '👤 Ada orang'}</td>`;
+      html += `<td>${v === null ? '—' : v === 'kosong' ? 'Kosong' : 'Ada orang'}</td>`;
     }
     html += '</tr>';
     this.logTable.innerHTML = html;

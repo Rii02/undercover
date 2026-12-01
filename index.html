@@ -3,9 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Undercover: Kasus Kejahatan Siber - Chapter 1</title>
+<title>Undercover: Kasus Kejahatan Siber</title>
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0a0e1a">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
 <script>
   /* Terapkan tema tersimpan (atau preferensi sistem) SEBELUM halaman digambar, supaya tidak ada kilatan warna salah.
      Kunci penyimpanan harus sama dengan THEME_KEY di src/ui/ThemeToggle.ts (tombol ganti tema). */
@@ -310,14 +313,14 @@
 
 <!-- Elemen judul dipertahankan tapi disembunyikan: Hud.setChapterHeader() di kode game
      mengisi teksnya lewat id, jadi kalau elemennya tidak ada game bisa error. -->
-<h1 id="title" style="display:none">🕵️ Undercover: Kasus Kejahatan Siber</h1>
+<h1 id="title" style="display:none">Undercover: Kasus Kejahatan Siber</h1>
 <p id="sub" style="display:none">Chapter 1 — Penyamaran Tukang Bakso</p>
 
 <div class="wrap">
   <!-- ===== MAP VIEW ===== -->
   <div class="panel" id="mapView">
     <div class="statrow">
-      <span><span id="clockIcon">🌅</span> <span id="clockLabel">Pagi</span> <small id="clockCountdown" style="opacity:.6">(ganti dlm 25s)</small> <button id="skipTimeBtn" class="skipTimeBtn" type="button" title="Lewati ke waktu berikutnya (T)" aria-label="Lewati ke waktu berikutnya">⏭ Lewati</button></span>
+      <span><span id="clockIcon" aria-hidden="true"></span><span id="clockLabel">Pagi</span> <small id="clockCountdown" style="opacity:.6">(ganti dlm 25s)</small> <button id="skipTimeBtn" class="skipTimeBtn" type="button" title="Lewati ke waktu berikutnya (T)" aria-label="Lewati ke waktu berikutnya">Lewati</button></span>
     </div>
 
     <div class="gameLayout">
@@ -337,9 +340,9 @@
 
       <div class="sideCol">
         <div id="actionRow">
-          <button class="actBtn" id="baksoBtn" disabled>🗣️ Ajak Bicara (E)</button>
-          <button class="actBtn" id="enterBtn" disabled>🚪 Masuk Diam-diam (E)</button>
-          <button class="actBtn" id="reportBtn" disabled style="background:var(--good); color:#08251c">📞 Lapor Bos (E)</button>
+          <button class="actBtn" id="baksoBtn" disabled>Ajak Bicara (E)</button>
+          <button class="actBtn" id="enterBtn" disabled>Masuk Diam-diam (E)</button>
+          <button class="actBtn" id="reportBtn" disabled style="background:var(--good); color:#08251c">Lapor Bos (E)</button>
         </div>
         <div class="dpad">
           <div></div><button id="btnUp">▲</button><div></div>
@@ -353,7 +356,7 @@
     <div id="logPopup" role="dialog" aria-modal="true" aria-label="Catatan pengamatan rumah">
       <div id="logPopupCard">
         <div id="logPopupHead">
-          <span>📋 Catatan Pengamatan Rumah</span>
+          <span>Catatan Pengamatan Rumah</span>
           <button id="logPopupClose" type="button" aria-label="Tutup">✕</button>
         </div>
         <table id="logTable"></table>
@@ -367,8 +370,8 @@
   <!-- ===== INTERIOR RUMAH VIEW ===== -->
   <div class="panel" id="interiorView" style="display:none">
     <div class="statrow">
-      <span id="interiorHeader">🏚️ Di Dalam Rumah Tersangka</span>
-      <button class="small" id="exitHouseBtn" style="border-radius:8px;border:1px solid var(--wire);background:transparent;color:var(--text);padding:3px 8px;cursor:pointer">🚪 Keluar Rumah</button>
+      <span id="interiorHeader">Di Dalam Rumah Tersangka</span>
+      <button class="small" id="exitHouseBtn" style="border-radius:8px;border:1px solid var(--wire);background:transparent;color:var(--text);padding:3px 8px;cursor:pointer">Keluar Rumah</button>
     </div>
 
     <div class="gameLayout">
@@ -379,7 +382,7 @@
 
       <div class="sideCol">
         <div id="actionRow">
-          <button class="actBtn" id="computerBtn" disabled style="background:var(--good); color:#08251c">💻 Bobol Komputer (E)</button>
+          <button class="actBtn" id="computerBtn" disabled style="background:var(--good); color:#08251c">Bobol Komputer (E)</button>
         </div>
         <div class="dpad">
           <div></div><button id="i_btnUp">▲</button><div></div>
@@ -392,7 +395,7 @@
 
   <!-- ===== HACKING VIEW ===== -->
   <div class="panel" id="hackView">
-    <h2>💻 TERMINAL AKSES — PANEL KONTROL PERANGKAT</h2>
+    <h2>TERMINAL AKSES — PANEL KONTROL PERANGKAT</h2>
     <p class="termline">&gt; Menyusup ke rumah target selagi kosong...</p>
     <p class="termline">&gt; Perangkat target dilindungi modul kontrol digital (kunci elektronik atau indikator). Susun rangkaian gerbang logika yang meniru perilaku modul itu sesuai tabel target.</p>
     <p class="termline" id="hackScoreLine"></p>
@@ -446,16 +449,16 @@
 <!-- ===== POPUP PILIH MODE (ditampilkan oleh MenuScene.ts) ===== -->
 <div id="modeOverlay" role="dialog" aria-modal="true" aria-labelledby="modeTitle">
   <div id="modeCard">
-    <h2 id="modeTitle">🕵️ Undercover: Kasus Kejahatan Siber</h2>
+    <h2 id="modeTitle">Undercover: Kasus Kejahatan Siber</h2>
     <div id="modeChoices">
     <p>Pilih mode permainan</p>
     <button class="modeBtn" id="modeStoryBtn" type="button">
-      <b>📖 Story</b>
+      <b>Story</b>
       <small>Masuk ke cerita inti: menyamar, mengamati target, menyusun rangkaian logika modul kontrol, dan melapor ke Bos.</small>
     </button>
     <button class="modeBtn" id="modeSimBtn" type="button">
-      <b>🔧 Simulasi</b>
-      <small>Bebas merancang rangkaian gerbang logika (AND, OR, NOT, XOR, NAND, NOR) tanpa soal atau tantangan.</small>
+      <b>Simulasi</b>
+      <small>Bebas merancang rangkaian gerbang logika (AND, OR, NOT, XOR, XNOR, NAND, NOR) tanpa soal atau tantangan.</small>
     </button>
     </div>
     <!-- Langkah isi nama panggilan: dibuka MenuScene.ts saat Story dipilih -->
@@ -465,8 +468,8 @@
       <input id="nameInput" type="text" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Contoh: Raka" aria-describedby="nameHint">
       <div id="nameHint" role="alert"></div>
       <div id="nameRow">
-        <button id="nameBackBtn" type="button">← Kembali</button>
-        <button id="nameOkBtn" type="button">▶ Mulai</button>
+        <button id="nameBackBtn" type="button">Kembali</button>
+        <button id="nameOkBtn" type="button">Mulai</button>
       </div>
     </div>
     <!-- Akun yang sedang masuk (diisi main.ts setelah login murid) -->
