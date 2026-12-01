@@ -8,6 +8,7 @@ import { GameState } from './state/GameState';
 import { SaveGame } from './state/SaveGame';
 import { mountFullscreenButton } from './ui/FullscreenButton';
 import { mountThemeToggle } from './ui/ThemeToggle';
+import { initMobileOrientation } from './ui/MobileOrientation';
 import { showLoginScreen } from './ui/LoginScreen';
 import { showTeacherDashboard } from './ui/TeacherDashboard';
 import { auth, scoreRepo } from './auth/services';
@@ -72,7 +73,8 @@ function registerServiceWorker(): void {
 
 async function bootstrap(): Promise<void> {
   registerServiceWorker();
-  // Tombol layar penuh dan tema tersedia di semua layar, termasuk layar login.
+  // Wajibkan mode landscape di perangkat mobile dan pasang tombol layar penuh + tema.
+  initMobileOrientation();
   mountFullscreenButton();
   mountThemeToggle();
 

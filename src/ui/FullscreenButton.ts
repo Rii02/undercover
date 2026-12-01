@@ -1,3 +1,5 @@
+import { tryLockLandscape } from './MobileOrientation';
+
 /**
  * Tombol layar penuh (Fullscreen API) di pojok kiri bawah, tersedia di semua layar (menu, Story, Simulasi).
  * Dibuat lewat kode (tanpa mengubah index.html). Esc / tombol yang sama keluar dari layar penuh.
@@ -28,6 +30,9 @@ async function toggle(): Promise<void> {
       const el = document.documentElement as FsEl;
       if (el.requestFullscreen) await el.requestFullscreen({ navigationUI: 'hide' });
       else await el.webkitRequestFullscreen?.();
+      if (document.documentElement.classList.contains('is-mobile')) {
+        tryLockLandscape();
+      }
     }
   } catch (e) {
     console.warn('[Fullscreen] Gagal berpindah mode layar penuh:', e);

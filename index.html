@@ -265,8 +265,9 @@
     .panel{padding:10px 14px; border-radius:14px}
 
     /* Di desktop kontrol gerak & interaksi dipakai lewat keyboard (WASD/panah + E),
-       jadi dpad & tombol aksi disentuhan (mobile-only) disembunyikan. */
-    .dpad, #actionRow{display:none}
+       jadi dpad & tombol aksi disentuhan (mobile-only) disembunyikan.
+       html:not(.is-mobile) memastikan perangkat sentuh tetap menampilkan kontrol saat landscape >= 760px. */
+    html:not(.is-mobile) .dpad, html:not(.is-mobile) #actionRow{display:none}
 
     .gameLayout{flex-direction:column; align-items:stretch; gap:8px}
     .gameCol{width:100%}
@@ -283,7 +284,7 @@
     /* Interior tidak punya konten sidebar lagi setelah dpad/actionRow disembunyikan
        (tombol Bobol Komputer ada di dalam #actionRow juga), jadi sidebar-nya ditutup
        total dan kanvas rumah dipakai sepenuh panel. */
-    #interiorView .sideCol{display:none}
+    html:not(.is-mobile) #interiorView .sideCol{display:none}
 
     #logTable{width:100%; margin-top:2px}
 
@@ -306,6 +307,117 @@
     .controls2{margin-top:14px; gap:12px}
     .ctrl-btn2{font-size:1.05rem; padding:14px}
     #hackStatus{font-size:1.05rem; margin-top:12px; line-height:1.5}
+  }
+
+  /* ==================================================================
+     MOBILE LANDSCAPE: kontroler menyatu (overlay) di atas kanvas game
+     sehingga layar penuh terpakai dan kontrol mudah dijangkau ibu jari.
+     ================================================================== */
+  html.is-mobile body{
+    padding:env(safe-area-inset-top,4px) env(safe-area-inset-right,4px) env(safe-area-inset-bottom,4px) env(safe-area-inset-left,4px);
+    gap:0;
+  }
+  html.is-mobile .wrap{gap:0}
+  html.is-mobile #mapView,
+  html.is-mobile #interiorView{
+    padding:6px 8px; border-radius:10px;
+  }
+  html.is-mobile #mapView .statrow,
+  html.is-mobile #interiorView .statrow{
+    margin-bottom:4px; font-size:.82rem; padding-right:205px; min-height:28px;
+  }
+  html.is-mobile #mapCanvasSlot,
+  html.is-mobile #interiorCanvasSlot{
+    width:100%; max-width:none; height:calc(100dvh - 54px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+    min-height:200px; margin:0 auto;
+  }
+  html.is-mobile #mapCanvasSlot canvas,
+  html.is-mobile #interiorCanvasSlot canvas{width:100%; height:100%; object-fit:contain}
+  html.is-mobile .gameLayout{position:relative; gap:0}
+  html.is-mobile .sideCol{
+    display:block !important; position:absolute; inset:0;
+    pointer-events:none; z-index:14; margin:0; max-width:none;
+  }
+  html.is-mobile .dpad{
+    position:absolute;
+    left:max(10px, env(safe-area-inset-left,10px));
+    bottom:max(10px, env(safe-area-inset-bottom,10px));
+    margin:0; pointer-events:auto;
+    grid-template-columns:repeat(3,44px); grid-template-rows:repeat(3,44px); gap:4px;
+    touch-action:none;
+  }
+  html.is-mobile .dpad button{
+    background:rgba(16,22,36,.58);
+    backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
+    border:2px solid rgba(255,255,255,.26); color:#eef2f7;
+    border-radius:12px; font-size:1rem;
+    user-select:none; -webkit-user-select:none; touch-action:none;
+    box-shadow:0 2px 8px rgba(0,0,0,.35);
+    transition:transform .06s, background .06s;
+  }
+  html.is-mobile .dpad button:active,
+  html.is-mobile .dpad button.pressed{
+    background:var(--accent); color:#2a1900; border-color:#fff; transform:scale(.94);
+  }
+  html.is-mobile #actionRow{
+    display:flex !important; flex-wrap:wrap; justify-content:flex-end; align-items:flex-end; gap:8px;
+    position:absolute;
+    right:max(10px, env(safe-area-inset-right,10px));
+    bottom:max(10px, env(safe-area-inset-bottom,10px));
+    margin:0; max-width:min(270px,48vw); pointer-events:auto;
+  }
+  html.is-mobile #actionRow .actBtn{
+    flex:0 1 auto; min-height:42px; padding:8px 13px; border-radius:999px; font-size:.78rem;
+    border:2px solid rgba(255,255,255,.24);
+    box-shadow:0 3px 10px rgba(0,0,0,.4);
+    backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
+    user-select:none; -webkit-user-select:none; touch-action:manipulation;
+  }
+  html.is-mobile #actionRow .actBtn:disabled{opacity:.32}
+  html.is-mobile #toast,
+  html.is-mobile #interiorHint{
+    position:absolute; top:8px; left:50%; transform:translateX(-50%); z-index:13;
+    margin:0; padding:3px 12px; border-radius:999px;
+    background:rgba(10,14,26,.72); color:var(--accent-text);
+    font-size:.76rem; font-weight:600; max-width:calc(100% - 108px);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; pointer-events:none;
+  }
+  html.is-mobile #toast:empty,
+  html.is-mobile #interiorHint:empty{display:none}
+  html.is-mobile #dialogBox{
+    left:50%; right:auto; transform:translateX(-50%); width:min(92%, 720px); bottom:10px; padding:12px 16px;
+  }
+  html.is-mobile #dialogText{min-height:3.2em; max-height:38vh}
+
+  /* Pindahkan tombol melayang (Menu, Full, Tema) ke pojok kanan atas saat bermain di mobile
+     agar pojok kiri bawah & kanan bawah bersih untuk D-pad dan tombol aksi. */
+  html.is-mobile body:has(#mapView[style*="block"], #interiorView[style*="block"]) #storyMenuBtn{
+    top:6px; bottom:auto; right:8px; min-height:32px; min-width:72px; padding:5px 10px; font-size:12px;
+  }
+  html.is-mobile body:has(#mapView[style*="block"], #interiorView[style*="block"]) #fullscreenBtn{
+    top:6px; bottom:auto; left:auto; right:88px; min-height:32px; min-width:36px; padding:5px 10px; font-size:12px;
+  }
+  html.is-mobile body:has(#mapView[style*="block"], #interiorView[style*="block"]) #themeBtn,
+  html.is-mobile body:has(#mapView[style*="block"], #interiorView[style*="block"]) #themeBtn.stacked{
+    top:6px; bottom:auto; left:auto; right:166px; width:32px; height:32px; font-size:15px;
+  }
+
+  /* Layar hacking di mobile landscape: susunan kiri-kanan ringkas agar muat tanpa gulir panjang. */
+  @media (max-height: 540px){
+    html.is-mobile #hackView{padding:10px 14px; min-height:calc(100dvh - 10px)}
+    html.is-mobile #hackView h2{font-size:1rem; margin-bottom:4px}
+    html.is-mobile #hackView .termline{font-size:.78rem; line-height:1.35}
+    html.is-mobile #hackBody{flex-direction:row; align-items:flex-start; gap:16px; margin-top:8px}
+    html.is-mobile #hackSideCol{min-width:240px}
+    html.is-mobile #circuit{height:calc(100dvh - 135px); min-height:200px; width:auto; aspect-ratio:360/400}
+    html.is-mobile table.tt{font-size:.82rem}
+    html.is-mobile table.tt td, html.is-mobile table.tt th{padding:.25em .6em}
+    html.is-mobile .palette{gap:8px; margin-top:8px}
+    html.is-mobile .gate-chip{font-size:.76rem; padding:4px 10px}
+    html.is-mobile .gate-ico{width:54px; height:32px}
+    html.is-mobile .controls2{margin-top:8px; gap:8px}
+    html.is-mobile .ctrl-btn2{font-size:.82rem; padding:8px}
+    html.is-mobile #hackStatus{font-size:.82rem; margin-top:6px}
   }
 </style>
 </head>

@@ -885,9 +885,20 @@ export class MapScene extends Phaser.Scene {
     });
     const bindHold = (id: string, dir: string) => {
       const el = document.getElementById(id)!;
-      el.addEventListener('pointerdown', () => this.keys[dir] = true);
-      el.addEventListener('pointerup', () => this.keys[dir] = false);
-      el.addEventListener('pointerleave', () => this.keys[dir] = false);
+      const down = (e: PointerEvent) => {
+        e.preventDefault();
+        this.keys[dir] = true;
+        el.classList.add('pressed');
+      };
+      const up = () => {
+        this.keys[dir] = false;
+        el.classList.remove('pressed');
+      };
+      el.onpointerdown = down;
+      el.onpointerup = up;
+      el.onpointerleave = up;
+      el.onpointercancel = up;
+      el.oncontextmenu = (e) => e.preventDefault();
     };
     bindHold('btnUp', 'up'); bindHold('btnDown', 'down'); bindHold('btnLeft', 'left'); bindHold('btnRight', 'right');
   }

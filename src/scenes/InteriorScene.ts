@@ -158,9 +158,20 @@ export class InteriorScene extends Phaser.Scene {
     // onpointerdown (bukan addEventListener) supaya tidak menumpuk listener tiap masuk rumah.
     const bindHold = (id: string, dir: string) => {
       const el = document.getElementById(id)!;
-      el.onpointerdown = () => { this.keys[dir] = true; };
-      el.onpointerup = () => { this.keys[dir] = false; };
-      el.onpointerleave = () => { this.keys[dir] = false; };
+      const down = (e: PointerEvent) => {
+        e.preventDefault();
+        this.keys[dir] = true;
+        el.classList.add('pressed');
+      };
+      const up = () => {
+        this.keys[dir] = false;
+        el.classList.remove('pressed');
+      };
+      el.onpointerdown = down;
+      el.onpointerup = up;
+      el.onpointerleave = up;
+      el.onpointercancel = up;
+      el.oncontextmenu = (e) => e.preventDefault();
     };
     this.ready = true;
     bindHold('i_btnUp', 'up'); bindHold('i_btnDown', 'down'); bindHold('i_btnLeft', 'left'); bindHold('i_btnRight', 'right');
