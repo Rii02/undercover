@@ -28,7 +28,7 @@ const CSS = `
 #loginBrand{
   background:var(--bg); border-right:2px solid var(--off);
   padding:clamp(20px, 3vw, 30px);
-  display:flex; flex-direction:column; justify-content:space-between; gap:18px;
+  display:flex; flex-direction:column; justify-content:center; gap:18px;
 }
 #loginBrand .brand-tag{
   display:inline-block; align-self:center;
@@ -110,15 +110,29 @@ const CSS = `
   #loginBrand .brand-sprite{ width:56px; height:56px; flex:none; }
   #loginBrand .brand-gates{ display:none; }
 }
-@media (max-height: 500px){
-  #loginOverlay{ padding:10px 14px 62px; }
-  #loginBrand{ padding:16px 18px; gap:10px; }
+@media (max-height: 540px){
+  #loginOverlay{ padding:10px 14px 10px 64px; }
+  #loginCard{ max-height:calc(100dvh - 20px); }
+  #loginBrand{ justify-content:center; padding:14px 16px; gap:10px; }
   #loginBrand .brand-sprite{ width:54px; height:54px; }
+  #loginBrand .brand-desc{ font-size:.8rem; line-height:1.4; }
   #loginBrand .brand-gates{ display:none; }
-  #loginFormPane{ padding:16px 20px; }
-  #loginFormPane .fld{ margin-bottom:8px; }
-  #loginFormPane .fld input{ padding:8px 10px; }
+  #loginFormPane{ justify-content:flex-start; overflow-y:auto; padding:14px 18px; }
+  #loginFormPane .loginSub{ margin:0 0 8px; font-size:.82rem; }
   #loginFormPane .tabs{ margin-bottom:10px; }
+  #loginFormPane .tabs button{ padding:7px 8px; font-size:.85rem; }
+  #loginFormPane .fields-box:has(.fld:nth-child(3)){
+    display:grid; grid-template-columns:1fr 1fr; gap:8px 10px; margin-bottom:8px;
+  }
+  #loginFormPane .fields-box:has(.fld:nth-child(3)) .fld{ margin-bottom:0; }
+  #loginFormPane .fields-box:has(.fld:nth-child(3)) .fld:nth-child(3){ grid-column:1 / -1; }
+  #loginFormPane .fld{ margin-bottom:8px; }
+  #loginFormPane .fld label{ font-size:.78rem; margin-bottom:2px; }
+  #loginFormPane .fld input{ padding:7px 10px; font-size:.86rem; }
+  #loginFormPane .fld small{ font-size:.7rem; line-height:1.25; }
+  #loginFormPane .showpw{ font-size:.8rem; margin:2px 0 8px; }
+  #loginFormPane .err{ margin:0 0 6px; font-size:.8rem; }
+  #loginFormPane .go{ padding:10px; font-size:.92rem; }
 }
 `;
 
@@ -207,7 +221,7 @@ export function showLoginScreen(auth: AuthService, role: Role = 'murid'): Promis
       tabBtn[m] = b; tabs.appendChild(b);
     });
 
-    const fieldsBox = make('div');
+    const fieldsBox = make('div', 'fields-box');
     const showPw = make('label', 'showpw'); const showPwCb = make('input'); showPwCb.type = 'checkbox';
     showPw.append(showPwCb, make('span', undefined, 'Tampilkan sandi'));
     showPwCb.addEventListener('change', () => {
