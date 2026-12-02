@@ -258,6 +258,11 @@ export class MapScene extends Phaser.Scene {
     Hud.setToast('🛒 Tekan F untuk menaruh / mengambil gerobak. Taruh gerobak dulu sebelum masuk rumah target.', '#f5a623');
     Hud.reportBtn.onclick = () => this.laporBos();
     Hud.dialogCtaBtn.onclick = () => this.advanceStory();
+    Hud.dialogBackBtn.onclick = (e) => {
+      e.stopPropagation();
+      if (this.storyActive) this.retreatStory();
+      else if (this.dialogueOpen) this.retreatDialogue();
+    };
     // Ketuk baris teks/hint jg bisa lanjutkan obrolan (alternatif tombol E utk layar sentuh).
     const tapAdvance = () => {
       if (this.storyActive) this.advanceStory();
@@ -561,9 +566,13 @@ export class MapScene extends Phaser.Scene {
     Hud.setToast(`⏭ Waktu dilewati: sekarang ${SLOT_ICON[slot]} ${slot}.`, '#f5a623');
   }
 
-  /** Tombol Q: putar efek suara gerobak bakso. */
+  /** Tombol Q: putar efek suara gerobak bakso (hanya saat sedang memegang/mendorong gerobak). */
   private playQSound(): void {
-    if (this.overlayOpen || this.storyActive || !this.scene.isActive()) return;
+    if (this.overlayOpen || this.storyActive || this.dialogueOpen || !this.scene.isActive()) return;
+    if (this.cartPlaced) {
+      Hud.setToast('Ambil gerobak dulu untuk membunyikan suara bakso.', '#f5a623');
+      return;
+    }
     if (!this.qSound) this.qSound = new Audio('assets/audio/bakso_sound.mp3');
     this.qSound.currentTime = 0;
     void this.qSound.play().catch(() => {});
@@ -1020,7 +1029,15 @@ export class MapScene extends Phaser.Scene {
     const line = npc.dialogues[npc.dialogueIndex];
     // Potret: MC selalu di kiri, NPC yang diajak bicara di kanan.
     Hud.showDialogue(line.who === 'Aku' ? playerSpeakerLabel() : npc.name, line.text,
-      { npcChar: npc.charKey, speaker: line.who === 'Aku' ? 'me' : 'npc' });
+      { npcChar: npc.charKey, speaker: line.who === 'Aku' ? 'me' : 'npc' }, npc.dialogueIndex > 0);
+  }
+
+  private retreatDialogue(): void {
+    const npc = this.dialogueNpc;
+    if (npc && npc.dialogueIndex > 0) {
+      npc.dialogueIndex--;
+      this.showNpcLine(npc);
+    }
   }
 
   /** Dipanggil saat pemain tekan E / ketuk sementara dialog terbuka: lanjut ke baris obrolan berikutnya,
@@ -1056,7 +1073,13 @@ export class MapScene extends Phaser.Scene {
   private showStoryLine(): void {
     const line = this.storyLines[this.storyIndex];
     const isLast = this.storyIndex === this.storyLines.length - 1;
-    Hud.showStoryLine(line, isLast, this.storyCta);
+    Hud.showStoryLine(line, isLast, this.storyCta, this.storyIndex > 0);
+  }
+
+  private retreatStory(): void {
+    if (!this.storyActive || this.storyIndex <= 0) return;
+    this.storyIndex--;
+    this.showStoryLine();
   }
 
   /** Dipanggil saat pemain menekan E / mengetuk kotak dialog / menekan tombol CTA di baris terakhir. */
@@ -1275,7 +1298,7 @@ export class MapScene extends Phaser.Scene {
       Hud.setToast(this.cartRuleMessage()!, '#f5a623');
     }
     if (this.soundBtn) {
-      this.soundBtn.disabled = this.dialogueOpen || this.storyActive;
+      this.soundBtn.disabled = this.dialogueOpen || this.storyActive || this.cartPlaced;
     }
     Hud.reportBtn.disabled = !(this.nearBoss() && this.state.caseSolved && !this.state.missionReported) || this.dialogueOpen;
   }

@@ -158,6 +158,7 @@ export const Hud = {
   dialogBox: $('dialogBox'),
   dialogName: $('dialogName'),
   dialogText: $('dialogText'),
+  dialogBackBtn: $<HTMLButtonElement>('dialogBackBtn'),
   dialogCtaBtn: $<HTMLButtonElement>('dialogCtaBtn'),
   dialogHint: $('dialogHint'),
 
@@ -191,27 +192,30 @@ export const Hud = {
 
   // ---- Dialog kotak: dipakai NPC warga (choice/talking) & dialog cerita Bos<->Aku (story) ----
   /** Tampilkan satu baris obrolan NPC/pemain + indikator "tekan E / ketuk buat lanjut". */
-  showDialogue(name: string, text: string, who?: { npcChar: string; speaker: 'me' | 'npc' }): void {
+  showDialogue(name: string, text: string, who?: { npcChar: string; speaker: 'me' | 'npc' }, canBack = false): void {
     if (who) showPortraits(who.npcChar, who.speaker === 'me' ? 'me' : 'other');
     this.dialogName.textContent = name;
     this.dialogText.textContent = text;
+    this.dialogBackBtn.style.display = canBack ? 'inline-block' : 'none';
     this.dialogCtaBtn.style.display = 'none';
     this.dialogHint.style.display = 'block';
     this.dialogBox.classList.add('show');
   },
   hideDialogue(): void {
     this.dialogBox.classList.remove('show');
+    this.dialogBackBtn.style.display = 'none';
   },
 
   // ---- Dialog cerita Bos <-> Aku (briefing chapter & lapor ke Bos) ----
   /** Tampilkan satu baris obrolan cerita di kotak dialog yang sama dgn NPC, seakan pemain lagi
    *  ngobrol langsung dgn Bos di telepon. Baris terakhir menukar hint "lanjut" jadi tombol aksi
    *  besar (mis. "▶ Mulai Misi") lewat ctaLabel. */
-  showStoryLine(line: DialogueLine, isLast: boolean, ctaLabel: string): void {
+  showStoryLine(line: DialogueLine, isLast: boolean, ctaLabel: string, canBack = false): void {
     showPortraits(PORTRAIT_KEY_BOSS, line.speaker === 'Aku' ? 'me' : line.speaker === 'Bos' ? 'other' : null);   // Narasi/Materi: kedua potret redup
     this.dialogName.textContent = line.speaker === 'Aku' ? playerSpeakerLabel() : STORY_SPEAKER[line.speaker];
     this.dialogText.textContent = line.text;
     renderMateri(this.dialogText, line);   // halaman materi: simbol gerbang + tabel kebenaran di bawah teks
+    this.dialogBackBtn.style.display = canBack ? 'inline-block' : 'none';
     if (isLast) {
       this.dialogHint.style.display = 'none';
       this.dialogCtaBtn.style.display = 'block';
@@ -224,6 +228,7 @@ export const Hud = {
   },
   hideStoryLine(): void {
     this.dialogBox.classList.remove('show');
+    this.dialogBackBtn.style.display = 'none';
     this.dialogCtaBtn.style.display = 'none';
   },
 

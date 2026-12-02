@@ -73,12 +73,12 @@ function registerServiceWorker(): void {
 
 async function bootstrap(): Promise<void> {
   registerServiceWorker();
-  // Wajibkan mode landscape di perangkat mobile dan pasang tombol layar penuh + tema.
-  initMobileOrientation();
+  const pageRole = currentPageRole();
+  // Wajibkan mode landscape di perangkat mobile hanya untuk halaman murid; guru mendukung portrait & landscape.
+  if (pageRole !== 'guru') initMobileOrientation();
   mountFullscreenButton();
   mountThemeToggle();
 
-  const pageRole = currentPageRole();
   let user = await auth.currentUser();
   if (user && user.role !== pageRole) {
     await auth.logout();

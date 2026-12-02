@@ -111,7 +111,10 @@
   #dialogBox.show{display:block}
   #dialogName{font-weight:700; font-size:clamp(1rem, 1.6vw + 1vh, 1.5rem); color:var(--accent-text); margin-bottom:6px}
   #dialogText{font-size:clamp(1rem, 1.5vw + 1vh, 1.45rem); line-height:1.5; min-height:4.5em; max-height:45vh; overflow-y:auto; margin-bottom:10px; cursor:pointer}
-  #dialogCtaBtn{display:none; width:100%; border:none; border-radius:8px; padding:14px 6px; font-weight:700; font-size:clamp(.95rem, 1.2vw + 1vh, 1.3rem); cursor:pointer; background:var(--good); color:#08251c}
+  #dialogFoot{display:flex; align-items:center; justify-content:space-between; gap:10px}
+  #dialogBackBtn{display:none; flex:none; border:2px solid var(--wire); border-radius:8px; padding:8px 12px; font-weight:700; font-size:clamp(.82rem, 1vw + .7vh, 1rem); cursor:pointer; background:var(--bg); color:var(--text)}
+  #dialogBackBtn:hover,#dialogBackBtn:focus-visible{border-color:var(--accent); outline:none}
+  #dialogCtaBtn{display:none; flex:1; border:none; border-radius:8px; padding:12px 6px; font-weight:700; font-size:clamp(.95rem, 1.2vw + 1vh, 1.3rem); cursor:pointer; background:var(--good); color:#08251c}
   /* Tabel kebenaran mini di halaman Materi (dialog cerita) */
   .dlgMateri{display:flex; flex-wrap:wrap; align-items:center; gap:.4em 1.4em; margin-top:.5em}
   .dlgGates{display:flex; flex-wrap:wrap; gap:.3em 1em}
@@ -125,7 +128,7 @@
   .dlgTable td.y1{color:var(--good-text); font-weight:700}
   .dlgTable td.y0{opacity:.7}
   #dialogText:has(.dlgTable){max-height:62vh}   /* halaman materi bertabel butuh ruang lebih agar tabel tidak perlu digulir */
-  #dialogHint{display:none; font-size:clamp(.8rem, .9vw + .8vh, 1.05rem); opacity:.7; text-align:right; cursor:pointer; padding:4px 0}
+  #dialogHint{display:none; margin-left:auto; font-size:clamp(.8rem, .9vw + .8vh, 1.05rem); opacity:.7; text-align:right; cursor:pointer; padding:4px 0}
 
   /* ==== Tombol info bulat (pojok kanan atas kanvas) + popup catatan pengamatan ==== */
   #logInfoBtn{position:absolute; top:8px; right:8px; z-index:15; width:34px; height:34px; border-radius:50%;
@@ -277,7 +280,7 @@
     /* Di desktop kontrol gerak & interaksi dipakai lewat keyboard (WASD/panah + E),
        jadi analog & tombol aksi sentuhan (mobile-only) disembunyikan.
        html:not(.is-mobile) memastikan perangkat sentuh tetap menampilkan kontrol saat landscape >= 760px. */
-    html:not(.is-mobile) .analog-pad, html:not(.is-mobile) #actionRow{display:none}
+    html:not(.is-mobile) .analog-zone, html:not(.is-mobile) .analog-pad, html:not(.is-mobile) #actionRow{display:none}
 
     .gameLayout{flex-direction:column; align-items:stretch; gap:8px}
     .gameCol{width:100%}
@@ -348,15 +351,23 @@
     display:block !important; position:absolute; inset:0;
     pointer-events:none; z-index:14; margin:0; max-width:none;
   }
+  html.is-mobile .analog-zone{
+    position:absolute; left:0; top:38px; bottom:0; width:45%;
+    pointer-events:auto; touch-action:none;
+  }
   html.is-mobile .analog-pad{
     position:absolute;
     left:max(12px, env(safe-area-inset-left,12px));
     bottom:max(12px, env(safe-area-inset-bottom,12px));
-    width:96px; height:96px; margin:0; pointer-events:auto;
+    width:96px; height:96px; margin:0; pointer-events:none;
+    opacity:.52; transition:opacity .15s;
     background:rgba(16,22,36,.44);
     backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
     border:2px solid rgba(255,255,255,.26);
     box-shadow:0 4px 14px rgba(0,0,0,.38), inset 0 0 14px rgba(255,255,255,.06);
+  }
+  html.is-mobile .analog-pad.active{
+    opacity:1; transition:none;
   }
   html.is-mobile .analog-knob{
     width:42px; height:42px; margin:-21px 0 0 -21px;
@@ -486,8 +497,11 @@
         <div id="dialogBox">
           <div id="dialogName">Nama NPC</div>
           <div id="dialogText">...</div>
-          <button id="dialogCtaBtn">▶ Lanjut</button>
-          <div id="dialogHint">tekan E / ketuk buat lanjut ▸</div>
+          <div id="dialogFoot">
+            <button id="dialogBackBtn" type="button">◂ Kembali</button>
+            <button id="dialogCtaBtn">▶ Lanjut</button>
+            <div id="dialogHint">tekan E / ketuk buat lanjut ▸</div>
+          </div>
         </div>
       </div>
 
@@ -498,8 +512,10 @@
           <button class="actBtn" id="soundBtn" type="button">Suara Bakso (Q)</button>
           <button class="actBtn" id="reportBtn" disabled style="background:var(--good); color:#08251c">Lapor Bos (E)</button>
         </div>
-        <div class="analog-pad" id="analogPad" aria-label="Analog gerak">
-          <div class="analog-knob"></div>
+        <div class="analog-zone" id="analogZone">
+          <div class="analog-pad" id="analogPad" aria-label="Analog gerak">
+            <div class="analog-knob"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -536,8 +552,10 @@
         <div id="actionRow">
           <button class="actBtn" id="computerBtn" disabled style="background:var(--good); color:#08251c">Bobol Komputer (E)</button>
         </div>
-        <div class="analog-pad" id="i_analogPad" aria-label="Analog gerak">
-          <div class="analog-knob"></div>
+        <div class="analog-zone" id="i_analogZone">
+          <div class="analog-pad" id="i_analogPad" aria-label="Analog gerak">
+            <div class="analog-knob"></div>
+          </div>
         </div>
       </div>
     </div>
