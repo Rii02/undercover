@@ -3,6 +3,7 @@ import { CHAPTERS } from '../state/Chapters';
 import { CHAR_W, CHAR_H, CART_W, CART_H } from '../state/Sprites';
 import { GameState } from '../state/GameState';
 import { SaveGame } from '../state/SaveGame';
+import { showLoadingOverlay } from '../ui/LoadingOverlay';
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -10,6 +11,16 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload(): void {
+    const loader = showLoadingOverlay();
+    let currentFile = '';
+    this.load.on('fileprogress', (file: Phaser.Loader.File) => {
+      currentFile = file.key;
+    });
+    this.load.on('progress', (value: number) => {
+      loader.setProgress(value, currentFile);
+    });
+    this.load.once('complete', () => loader.close());
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => loader.close());
     // Karakter: 6 kolom x 9 baris, frame 16x16 (susunan dijelaskan di Sprites.ts).
     this.load.spritesheet('sheet', 'assets/characters/karakter_sheet.png', { frameWidth: CHAR_W, frameHeight: CHAR_H });
     // Gerobak bakso: 2 frame 32x32 (animasi uap).
