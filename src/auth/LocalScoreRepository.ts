@@ -2,7 +2,7 @@
  * ScoreRepository lokal: progres tiap murid disimpan di localStorage (satu catatan per murid). Pembatasan akses di sisi klien
  * saja; di Supabase dijaga Row Level Security (murid hanya baris miliknya, guru semua baris).
  */
-import { ScoreRepository, StudentProgress, StoryStatus } from './types';
+import { AuthResult, ScoreRepository, StudentProgress, StoryStatus } from './types';
 import { LocalAuthService } from './LocalAuth';
 
 const KEY = 'undercover.progress.v1';
@@ -62,5 +62,19 @@ export class LocalScoreRepository implements ScoreRepository {
     const me = await this.auth.currentUser();
     if (!me || me.role !== 'guru') return [];
     return Object.values(readAll());
+  }
+
+  async deleteProgress(studentId: string): Promise<AuthResult<void>> {
+    const me = await this.auth.currentUser();
+    if (!me || me.role !== 'guru') return { ok: false, error: 'Hanya guru yang dapat menghapus progres.' };
+    const all = readAll();
+    delete all[studentId];
+    try {
+      localStorage.setItem(KEY, JSON.stringify(all));
+      localStorage.removeItem(`detektifBakso.save.v1:${studentId}`);
+      return { ok: true, value: undefined };
+    } catch {
+      return { ok: false, error: 'Gagal menyimpan perubahan ke penyimpanan lokal.' };
+    }
   }
 }

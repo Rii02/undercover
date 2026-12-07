@@ -1,4 +1,4 @@
-import { AuthService, ScoreRepository, StoryStatus, StudentProgress } from './types';
+import { AuthResult, AuthService, ScoreRepository, StoryStatus, StudentProgress } from './types';
 import { supabase } from './supabaseClient';
 
 const CHAPTERS = 6;
@@ -93,5 +93,16 @@ export class SupabaseScoreRepository implements ScoreRepository {
       .select('student_id, nickname, current_chapter, chapters_done, chapter_errors, score, status, updated_at');
     if (error || !data) return [];
     return (data as ProgressRow[]).map(mapRow);
+  }
+
+  async deleteProgress(studentId: string): Promise<AuthResult<void>> {
+    const me = await this.auth.currentUser();
+    if (!me || me.role !== 'guru') return { ok: false, error: 'Hanya guru yang dapat menghapus progres.' };
+    const { error } = await this.client
+      .from('student_progress')
+      .delete()
+      .eq('student_id', studentId);
+    if (error) return { ok: false, error: error.message };
+    return { ok: true, value: undefined };
   }
 }

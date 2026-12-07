@@ -12,7 +12,7 @@ import { initMobileOrientation } from './ui/MobileOrientation';
 import { showLoginScreen } from './ui/LoginScreen';
 import { showTeacherDashboard } from './ui/TeacherDashboard';
 import { auth, scoreRepo } from './auth/services';
-import { attachProgressSync } from './auth/progress';
+import { attachProgressSync, syncProgressFromCloud } from './auth/progress';
 import type { Role, UserProfile } from './auth/types';
 
 /** Keluar akun: hapus sesi lalu muat ulang halaman (membersihkan seluruh state game di memori). */
@@ -32,9 +32,10 @@ function mountAccountBar(user: UserProfile): void {
   bar.hidden = false;
 }
 
-/** Murid: game dimulai hanya setelah login, dengan simpanan milik akun itu dan progres yang otomatis masuk ke rekap guru. */
-function startGame(user: UserProfile): void {
+/** Murid: game dimulai hanya setelah login, dengan simpanan milik akun itu dan progres yang otomatis sinkron dengan cloud. */
+async function startGame(user: UserProfile): Promise<void> {
   SaveGame.useUser(user.id);
+  await syncProgressFromCloud(user, scoreRepo);
 
   const game = new Phaser.Game({
     type: Phaser.AUTO,
@@ -90,7 +91,7 @@ async function bootstrap(): Promise<void> {
     // Guru: hanya rekap skor, game (Phaser) tidak dimuat sama sekali.
     showTeacherDashboard({ user, auth, scores: scoreRepo, onLogout: () => { void logout(); } });
   } else {
-    startGame(user);
+    await startGame(user);
   }
 }
 

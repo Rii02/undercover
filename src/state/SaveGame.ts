@@ -25,6 +25,8 @@ export interface SaveData {
   score?: number;
   /** Story sudah tamat (sampai Mission Complete). Dipakai rekap guru; opsional utk kompatibilitas simpanan lama. */
   storyCompleted?: boolean;
+  /** Timestamp lokal terakhir disimpan (ms epoch), dipakai pembanding sinkronisasi lintas perangkat. */
+  updatedAt?: number;
 }
 
 const BASE_KEY = 'detektifBakso.save.v1';
@@ -48,7 +50,7 @@ export const SaveGame = {
     }
   },
   write(d: SaveData): void {
-    try { localStorage.setItem(key(), JSON.stringify(d)); } catch { /* abaikan: mis. mode privat */ }
+    try { localStorage.setItem(key(), JSON.stringify({ ...d, updatedAt: d.updatedAt ?? Date.now() })); } catch { /* abaikan: mis. mode privat */ }
   },
   clear(): void {
     try { localStorage.removeItem(key()); } catch { /* abaikan */ }

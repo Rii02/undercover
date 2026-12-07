@@ -49,6 +49,8 @@ export interface AuthService {
   currentUser(): Promise<UserProfile | null>;
   /** Daftar semua murid. Hanya boleh oleh guru (selain guru: daftar kosong). */
   listStudents(): Promise<UserProfile[]>;
+  /** Hapus akun & data satu murid. Hanya boleh oleh guru. */
+  deleteStudent(studentId: string): Promise<AuthResult<void>>;
 }
 
 export type StoryStatus = 'belum' | 'main' | 'tamat';
@@ -77,4 +79,6 @@ export interface ScoreRepository {
   getProgress(studentId: string): Promise<StudentProgress | null>;
   /** Semua progres murid. Hanya boleh oleh guru. */
   listProgress(): Promise<StudentProgress[]>;
+  /** Hapus/reset progres satu murid. Hanya boleh oleh guru. */
+  deleteProgress(studentId: string): Promise<AuthResult<void>>;
 }

@@ -154,6 +154,30 @@ export class SupabaseAuthService implements AuthService {
     return (data as ProfileRow[]).map(mapProfile);
   }
 
+  async deleteStudent(studentId: string): Promise<AuthResult<void>> {
+    const me = await this.currentUser();
+    if (!me || me.role !== 'guru') return { ok: false, error: 'Hanya guru yang dapat menghapus data murid.' };
+
+    // 1. Coba RPC delete_student (menghapus auth.users -> cascade ke profiles & student_progress).
+    const rpcRes = await this.client.rpc('delete_student', { target_id: studentId });
+    if (!rpcRes.error) return { ok: true, value: undefined };
+
+    // 2. Fallback: hapus langsung dari tabel profiles (cascade ke student_progress) jika RPC belum dipasang.
+    const { data, error } = await this.client
+      .from('profiles')
+      .delete()
+      .eq('id', studentId)
+      .eq('role', 'murid')
+      .select('id');
+    if (error) {
+      return { ok: false, error: 'Gagal menghapus data di database. Pastikan kebijakan DELETE pada supabase/schema.sql sudah dijalankan.' };
+    }
+    if (!data || data.length === 0) {
+      return { ok: false, error: 'Data tidak terhapus (periksa izin RLS DELETE di Supabase).' };
+    }
+    return { ok: true, value: undefined };
+  }
+
   private async fetchProfile(id: string): Promise<UserProfile | null> {
     const { data, error } = await this.client
       .from('profiles')

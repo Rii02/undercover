@@ -114,4 +114,15 @@ export class LocalAuthService implements AuthService {
     if (!me || me.role !== 'guru') return [];   // hanya guru (dijaga sisi klien; di Supabase dijaga RLS)
     return readAccounts().filter(a => a.role === 'murid').map(publicProfile);
   }
+
+  async deleteStudent(studentId: string): Promise<AuthResult<void>> {
+    const me = await this.currentUser();
+    if (!me || me.role !== 'guru') return { ok: false, error: 'Hanya guru yang dapat menghapus akun murid.' };
+    const accounts = readAccounts();
+    const target = accounts.find(a => a.id === studentId && a.role === 'murid');
+    if (!target) return { ok: false, error: 'Data murid tidak ditemukan.' };
+    if (!writeAccounts(accounts.filter(a => a.id !== studentId))) return { ok: false, error: NO_STORAGE };
+    try { localStorage.removeItem(`detektifBakso.save.v1:${studentId}`); } catch { /* abaikan */ }
+    return { ok: true, value: undefined };
+  }
 }

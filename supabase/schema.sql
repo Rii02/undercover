@@ -83,6 +83,10 @@ drop policy if exists "profiles_update_own" on public.profiles;
 create policy "profiles_update_own" on public.profiles
   for update using (auth.uid() = id) with check (auth.uid() = id);
 
+drop policy if exists "profiles_delete_guru" on public.profiles;
+create policy "profiles_delete_guru" on public.profiles
+  for delete using (role = 'murid' and public.is_guru());
+
 -- Policies: student_progress
 drop policy if exists "progress_select_own_or_guru" on public.student_progress;
 create policy "progress_select_own_or_guru" on public.student_progress
@@ -95,3 +99,32 @@ create policy "progress_insert_own" on public.student_progress
 drop policy if exists "progress_update_own" on public.student_progress;
 create policy "progress_update_own" on public.student_progress
   for update using (auth.uid() = student_id) with check (auth.uid() = student_id);
+
+drop policy if exists "progress_delete_guru" on public.student_progress;
+create policy "progress_delete_guru" on public.student_progress
+  for delete using (public.is_guru());
+
+-- 6. RPC hapus akun murid oleh guru (menghapus auth.users -> cascade ke profiles & student_progress)
+create or replace function public.delete_student(target_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.is_guru() then
+    raise exception 'Hanya guru yang dapat menghapus data murid';
+  end if;
+
+  if not exists (
+    select 1 from public.profiles where id = target_id and role = 'murid'
+  ) then
+    raise exception 'Akun murid tidak ditemukan';
+  end if;
+
+  delete from auth.users where id = target_id;
+end;
+$$;
+
+revoke all on function public.delete_student(uuid) from public;
+grant execute on function public.delete_student(uuid) to authenticated;
